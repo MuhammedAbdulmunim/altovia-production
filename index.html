@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f2a22" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ALTOVIA PRODUCTION" />
+  <title>ALTOVIA PRODUCTION</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230f5132'/%3E%3Cpath d='M16 25h26v13c0 6.6-5.4 12-12 12h-2c-6.6 0-12-5.4-12-12V25z' fill='%23ffffff'/%3E%3Cpath d='M42 27h5a6 6 0 0 1 0 12h-5v-4h5a2 2 0 0 0 0-4h-5v-4z' fill='%23e6f4ee'/%3E%3Cpath d='M23 14c0 3 3 4 3 7M31 12c0 3 3 4 3 7' stroke='%23a7f3d0' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='44' fill='%230f5132'/%3E%3Cpath d='M42 70h74v37c0 19-15.4 34.4-34.4 34.4h-5.2C57.4 141.4 42 126 42 107V70z' fill='%23ffffff'/%3E%3Cpath d='M116 76h14a17 17 0 0 1 0 34h-14v-11h14a6 6 0 0 0 0-12h-14V76z' fill='%23e6f4ee'/%3E%3Cpath d='M62 39c0 8 8 11 8 20M84 34c0 8 8 11 8 20' stroke='%23a7f3d0' stroke-width='7' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, sans-serif; box-sizing: border-box; }
+    body {
+      background: radial-gradient(circle at top right, #e6f4ee 0%, #d8ece3 45%, #cde4da 100%);
+      color: #0f2a22;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(15, 42, 34, 0.08);
+      box-shadow: 0 8px 24px rgba(15, 42, 34, 0.06);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0f5132 0%, #196f46 100%);
+      color: #ffffff;
+    }
+    .btn-primary:hover { filter: brightness(1.05); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+  <div id="app" class="max-w-md mx-auto space-y-3 pb-10"></div>
+  <script>
+      const STORAGE_KEY = 'altovia_production_erp_v6';
+    const CURRENCIES = {
+      USD: { code: 'USD', symbol: '$', label: 'دولار أمريكي ($)' },
+      EUR: { code: 'EUR', symbol: '€', label: 'يورو (€)' },
+      TRY: { code: 'TRY', symbol: '₺', label: 'ليرة تركية (₺)' },
+      SYP: { code: 'SYP', symbol: 'ل.س', label: 'ليرة سورية (ل.س)' },
+      SAR: { code: 'SAR', symbol: 'ر.س', label: 'ريال سعودي (ر.س)' },
+      AED: { code: 'AED', symbol: 'د.إ', label: 'درهم إماراتي (د.إ)' },
+      EGP: { code: 'EGP', symbol: 'ج.م', label: 'جنيه مصري (ج.م)' },
+      JOD: { code: 'JOD', symbol: 'د.أ', label: 'دينار أردني (د.أ)' },
+      QAR: { code: 'QAR', symbol: 'ر.ق', label: 'ريال قطري (ر.ق)' },
+      IQD: { code: 'IQD', symbol: 'د.ع', label: 'دينار عراقي (د.ع)' }
+    };
+    function getSyriaGreenFlagHtml() {
+      return `<span style="display:inline-flex;flex-direction:column;width:22px;height:15px;border-radius:3px;overflow:hidden;border:1px solid rgba(15,42,34,0.25);vertical-align:middle;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,0.08);"><span style="height:34%;background:#007a3d;"></span><span style="height:32%;background:#ffffff;display:flex;align-items:center;justify-content:center;gap:1.5px;color:#ce1126;font-size:6.5px;font-weight:900;"><span>★</span><span>★</span><span>★</span></span><span style="height:34%;background:#000000;"></span></span>`;
+    }
+    function getCountryBadge(countryName) {
+      const c = (countryName || '').trim();
+      const low = c.toLowerCase();
+      if (!c || c.includes('سوريا') || c.includes('سورية') || low.includes('syria') || low.includes('suriye')) {
+        return getSyriaGreenFlagHtml();
+      }
+      const map = [
+        [['تركيا', 'turkey', 'türkiye'], '🇹🇷'],
+        [['السعودية', 'saudi'], '🇸🇦'],
+        [['الإمارات', 'الامارات', 'uae', 'emirates'], '🇦🇪'],
+        [['ألمانيا', 'المانيا', 'germany', 'almanya'], '🇩🇪'],
+        [['قطر', 'qatar'], '🇶🇦'],
+        [['العراق', 'iraq'], '🇮🇶'],
+        [['الأردن', 'الاردن', 'jordan'], '🇯🇴'],
+        [['مصر', 'egypt'], '🇪🇬'],
+        [['لبنان', 'lebanon'], '🇱🇧'],
+        [['الكويت', 'kuwait'], '🇰🇼'],
+        [['فرنسا', 'france'], '🇫🇷'],
+        [['هولندا', 'netherlands'], '🇳🇱'],
+        [['بريطانيا', 'المملكة المتحدة', 'uk', 'united kingdom'], '🇬🇧'],
+        [['أمريكا', 'امريكا', 'الولايات المتحدة', 'usa', 'united states'], '🇺🇸']
+      ];
+      for (const [keys, flag] of map) {
+        if (keys.some(k => c.includes(k) || low.includes(k))) {
+          return `<span style="font-size:15px;line-height:1;vertical-align:middle;">${flag}</span>`;
+        }
+      }
+      return `<span style="font-size:14px;line-height:1;vertical-align:middle;">🌍</span>`;
+    }
+    function getCurrencySymbol(code) {
+      return (CURRENCIES[code] && CURRENCIES[code].symbol) || code || '$';
+    }
+    const i18n = {
+      ar: {
+        sub: 'قسم الإنتاج والتخطيط وإدارة المخزون', role: 'مهندس أغذية · Gıda Mühendisi', install: 'تثبيت',
+        tabs: { home: 'الرئيسية', s1: '01 الطلبيات', s23: '02-03 الوصفات والتكلفة', s4: '04 التخطيط والمخزون', s5: '05 الإنتاج', s6: '06 المستودع', s7: '07 المرتجعات' },
+        kpi1: 'إجمالي مبيعات الطلبيات', kpi2: 'وحدات جاهزة بالمستودع', kpi3: 'أوامر إنتاج نشطة', kpi4: 'قيمة مخزون المواد الخام',
+        cycleTitle: 'دورة العمل المتكاملة (7 مراحل)', cycleBadge: 'سير العمليات',
+        stages: [
+          { id: 's1', num: '1', title: 'إدارة الطلبيات', desc: 'تسجيل طلبات العملاء وتحديد العملة والوجهة' },
+          { id: 's23', num: '2', title: 'الوصفات المعيارية (BOM)', desc: 'مكونات الخلطة ونسب الهدر لكل منتج قهوة' },
+          { id: 's23', num: '3', title: 'حساب تكلفة الإنتاج', desc: 'حساب تكلفة الوحدة التقديرية والفعلية' },
+          { id: 's4', num: '4', title: 'تخطيط الإنتاج والمخزون', desc: 'فحص توفر المواد الخام وفتح أمر إنتاج' },
+          { id: 's5', num: '5', title: 'تنفيذ خط الإنتاج', desc: 'تتبع التحميص والخلط والتعبئة والتغليف' },
+          { id: 's6', num: '6', title: 'المستودع والتقارير', desc: 'استلام المنتج الجاهز وإصدار تقارير Excel و PDF' },
+          { id: 's7', num: '7', title: 'إدارة المرتجعات', desc: 'فحص جودة المرتجع وإعادته للمخزون أو للهدر' }
+        ]
+      },
+      tr: {
+        sub: 'Üretim, Planlama ve Stok Yönetimi', role: 'Gıda Mühendisi · مهندس أغذية', install: 'Yükle',
+        tabs: { home: 'Ana Sayfa', s1: '01 Siparişler', s23: '02-03 Reçete & Maliyet', s4: '04 Planlama & Stok', s5: '05 Üretim', s6: '06 Depo', s7: '07 İadeler' },
+        kpi1: 'Toplam Sipariş Satışları', kpi2: 'Depodaki Hazır Ürün', kpi3: 'Aktif Üretim Emirleri', kpi4: 'Hammadde Stok Değeri',
+        cycleTitle: 'Entegre İş Akışı (7 Aşama)', cycleBadge: 'Süreç Akışı',
+        stages: [
+          { id: 's1', num: '1', title: 'Sipariş Yönetimi', desc: 'Müşteri siparişleri, para birimi ve ülke seçimi' },
+          { id: 's23', num: '2', title: 'Standart Reçeteler (BOM)', desc: 'Her kahve ürünü için karışım ve fire oranları' },
+          { id: 's23', num: '3', title: 'Üretim Maliyet Hesabı', desc: 'Tahmini ve gerçekleşen birim maliyet analizi' },
+          { id: 's4', num: '4', title: 'Üretim & Stok Planlama', desc: 'Hammadde kontrolü ve üretim emri açma' },
+          { id: 's5', num: '5', title: 'Üretim Hattı Yürütme', desc: 'Kavurma, harmanlama ve paketleme takibi' },
+          { id: 's6', num: '6', title: 'Depo ve Raporlar', desc: 'Mamul girişi ve Excel / PDF raporlama' },
+          { id: 's7', num: '7', title: 'İade Yönetimi', desc: 'Kalite kontrolü sonrası stoğa veya fireye ayırma' }
+        ]
+      },
+      en: {
+        sub: 'Production, Planning & Inventory Management', role: 'Food Engineer · Gıda Mühendisi', install: 'Install',
+        tabs: { home: 'Home', s1: '01 Orders', s23: '02-03 Recipes & Cost', s4: '04 Planning & Stock', s5: '05 Production', s6: '06 Warehouse', s7: '07 Returns' },
+        kpi1: 'Total Order Sales', kpi2: 'Finished Warehouse Units', kpi3: 'Active Production Orders', kpi4: 'Raw Material Stock Value',
+        cycleTitle: 'Integrated Workflow (7 Stages)', cycleBadge: 'Process Flow',
+        stages: [
+          { id: 's1', num: '1', title: 'Order Management', desc: 'Customer orders, currency & country destination' },
+          { id: 's23', num: '2', title: 'Standard Recipes (BOM)', desc: 'Blend ingredients & waste ratios per coffee SKU' },
+          { id: 's23', num: '3', title: 'Production Costing', desc: 'Estimated & actual unit cost calculation' },
+          { id: 's4', num: '4', title: 'Production & Stock Planning', desc: 'Material availability check & work order release' },
+          { id: 's5', num: '5', title: 'Production Line Execution', desc: 'Roasting, blending & packaging tracking' },
+          { id: 's6', num: '6', title: 'Warehouse & Reports', desc: 'Finished goods receipt & Excel / PDF export' },
+          { id: 's7', num: '7', title: 'Returns Management', desc: 'Quality inspection to restock or scrap' }
+        ]
+      }
+    };
+        const defaultData = {
+      lang: 'ar', tab: 'home', whSubTab: 'raw', selectedRecipeIdx: 1, selectedPlanOrderId: 'SIP-2026-061',
+      retType: 'sales', retQuality: 'damaged', retReason: '', retCustomItem: '',
+      orderForm: null, recipeForm: null, ingredientForm: null, recipeCurrencyOpen: false,
+      finishedUnits: 3450, activeOrders: 3, rawValue: 284500,
+      recipeCurrency: 'TRY', laborCost: 8.5,
+      orders: [
+        { id: 'SIP-2026-061', client: 'سوق الأناضول للمواد الغذائية', product: 'نيسكافيه 3 بـ 1 (علبة 24 ظرف)', qty: 600, unitPrice: 110, currency: 'TRY', destType: 'local', country: 'سوريا', delivery: '2026-12-08', status: 'معتمدة' },
+        { id: 'SIP-2026-059', client: 'مؤسسة الخليج للضيافة', product: 'قهوة كلاسيك سريعة الذوبان (مرطبان 200غ)', qty: 200, unitPrice: 120, currency: 'USD', destType: 'export', country: 'السعودية', delivery: '2026-12-01', status: 'معتمدة' },
+        { id: 'SIP-2026-058', client: 'شركة الشام التجارية', product: 'قهوة غولد سريعة الذوبان (مرطبان 200غ)', qty: 350, unitPrice: 95, currency: 'TRY', destType: 'local', country: 'سوريا', delivery: '2026-12-03', status: 'معتمدة' }
+      ],
+      recipes: [
+        { name: 'نيسكافيه 3 بـ 1 (علبة 24 ظرف)', unit: '1 علبة (24 ظرف)', ingredients: [
+          { name: 'بودرة قهوة سريعة الذوبان', qty: 0.048, unit: 'كغ', waste: 2.0, cost: 24.0 },
+          { name: 'مبيض قهوة نباتي + سكر', qty: 0.240, unit: 'كغ', waste: 2.5, cost: 18.5 },
+          { name: 'علبة كرتون + 24 ظرف مطبوع', qty: 1.0, unit: 'علبة', waste: 1.5, cost: 9.0 }
+        ]},
+        { name: 'قهوة غولد سريعة الذوبان (مرطبان 200غ)', unit: '1 مرطبان (200غ)', ingredients: [
+          { name: 'بودرة قهوة سريعة الذوبان', qty: 0.20, unit: 'كغ', waste: 2.5, cost: 78.0 },
+          { name: 'مرطبان زجاجي + غطاء محكم', qty: 1.0, unit: 'مرطبان', waste: 2.0, cost: 18.0 },
+          { name: 'ملصق تعريف وباركود', qty: 1.0, unit: 'ملصق', waste: 1.0, cost: 3.5 }
+        ]},
+        { name: 'قهوة سريعة الذوبان كلاسيك (كيس 1 كغ)', unit: '1 كيس (1 كغ)', ingredients: [
+          { name: 'بودرة قهوة سريعة الذوبان', qty: 1.0, unit: 'كغ', waste: 2.0, cost: 360.0 },
+          { name: 'كيس ألمنيوم عازل للرطوبة', qty: 1.0, unit: 'كيس', waste: 1.5, cost: 22.0 }
+        ]}
+      ],
+      rawStock: [
+        { name: 'بودرة قهوة سريعة الذوبان', qty: 1450, unit: 'كغ' },
+        { name: 'مرطبان زجاجي + غطاء محكم', qty: 2800, unit: 'مرطبان' },
+        { name: 'ملصق تعريف وباركود', qty: 4500, unit: 'ملصق' },
+        { name: 'مبيض قهوة نباتي + سكر', qty: 1900, unit: 'كغ' },
+        { name: 'علبة كرتون + 24 ظرف مطبوع', qty: 3200, unit: 'علبة' },
+        { name: 'كيس ألمنيوم عازل للرطوبة', qty: 2100, unit: 'كيس' }
+      ],
+      prodOrders: [
+        { code: 'URT-00044', orderRef: 'SIP-2026-059', product: 'قهوة كلاسيك سريعة الذوبان (مرطبان 200غ)', qty: 200, unitLabel: 'مرطبان', delivery: '2026-12-01', stage: 'in_progress' }
+      ],
+      movements: [
+        { ref: 'URT-00043', type: 'دخول إنتاج جاهز', item: 'قهوة غولد سريعة الذوبان (مرطبان 200غ)', qty: '+500 مرطبان', date: '2026-11-29' },
+        { ref: 'PUR-2026-018', type: 'استلام مواد خام', item: 'بودرة قهوة سريعة الذوبان', qty: '+600 كغ', date: '2026-11-28' }
+      ],
+      returns: [
+        { id: 'RET-202', type: 'sales', product: 'قهوة غولد سريعة الذوبان (مرطبان 200غ)', qty: 15, date: '2026-11-27', quality: 'damaged', ref: 'SIP-2026-054', party: 'مؤسسة الشام للضيافة', reason: 'كسر غطاء أثناء النقل' },
+        { id: 'RET-201', type: 'purchase', product: 'مرطبان زجاجي + غطاء محكم', qty: 120, date: '2026-11-25', quality: 'good', ref: 'PUR-2026-015', party: 'شركة العبوات الزجاجية', reason: 'فائض دفعة مطابقة للمواصفات' }
+      ]
+    };
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (!saved) return structuredClone(defaultData);
+        const merged = Object.assign({}, structuredClone(defaultData), saved);
+        merged.recipeCurrency = saved.recipeCurrency || 'TRY';
+        merged.recipeCurrencyOpen = false;
+        merged.orders = (merged.orders || []).map(o => Object.assign({ currency: 'TRY', destType: 'local', country: 'سوريا' }, o));
+        return merged;
+      } catch (e) { return structuredClone(defaultData); }
+    }
+    let state = loadState();
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; render(); });
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function fmtNum(n) { return Number(n || 0).toLocaleString('tr-TR'); }
+    function fmtDec(n) { return Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function calcRecipeUnitCost(rec) {
+      const ingSum = (rec.ingredients || []).reduce((acc, i) => acc + Number(i.cost || 0), 0);
+      return ingSum + Number(state.laborCost || 0);
+    }
+        function renderHeader() {
+      const t = i18n[state.lang] || i18n.ar;
+      return `
+        <div class="glass-card rounded-3xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="w-11 h-11 rounded-2xl btn-primary flex items-center justify-center shadow-md shrink-0">
+              <svg viewBox="0 0 64 64" class="w-6 h-6" fill="none">
+                <path d="M15 25h25v13c0 6.6-5.4 12-12 12h-1c-6.6 0-12-5.4-12-12V25z" fill="#ffffff"/>
+                <path d="M40 27h5a6 6 0 0 1 0 12h-5v-4h5a2 2 0 0 0 0-4h-5v-4z" fill="#d1fae5"/>
+                <path d="M22 14c0 3 2.5 4 2.5 7M30 12c0 3 2.5 4 2.5 7" stroke="#a7f3d0" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="flex-1 text-end">
+              <div class="flex items-center justify-end gap-2"><span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-emerald-100 text-emerald-900">ERP</span><h1 class="text-lg font-extrabold tracking-tight text-emerald-950">ALTOVIA PRODUCTION</h1></div>
+              <p class="text-xs font-semibold text-emerald-800/80">${t.sub}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-emerald-50/90 border border-emerald-900/10">
+            <div class="w-8 h-8 rounded-xl bg-emerald-800 text-white text-xs font-extrabold flex items-center justify-center shrink-0">MA</div>
+            <div class="text-end leading-tight"><div class="text-xs font-extrabold text-emerald-950">Muhammed Abdulmünim</div><div class="text-[11px] font-semibold text-emerald-700">${t.role}</div></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="resetAll()" title="Reset" class="w-9 h-9 rounded-full bg-white border border-emerald-900/15 flex items-center justify-center text-emerald-900 font-bold text-sm shrink-0">↻</button>
+            <div class="flex items-center rounded-full bg-emerald-50 p-1 border border-emerald-900/10 text-xs font-bold">
+              <button onclick="setLang('en')" class="px-2.5 py-1 rounded-full ${state.lang === 'en' ? 'btn-primary' : 'text-emerald-950'}">English</button>
+              <button onclick="setLang('tr')" class="px-2.5 py-1 rounded-full ${state.lang === 'tr' ? 'btn-primary' : 'text-emerald-950'}">Türkçe</button>
+              <button onclick="setLang('ar')" class="px-2.5 py-1 rounded-full ${state.lang === 'ar' ? 'btn-primary' : 'text-emerald-950'}">العربية</button>
+            </div>
+            ${deferredPrompt ? `<button onclick="installPWA()" class="px-3 py-1.5 rounded-full btn-primary text-xs font-bold shrink-0">⬇ ${t.install}</button>` : ''}
+          </div>
+        </div>
+      `;
+    }
+    function renderNav() {
+      const t = i18n[state.lang] || i18n.ar;
+      const items = [['home', t.tabs.home], ['s1', t.tabs.s1], ['s23', t.tabs.s23], ['s4', t.tabs.s4], ['s5', t.tabs.s5], ['s6', t.tabs.s6], ['s7', t.tabs.s7]];
+      return `<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">${items.map(([k, label]) => `<button onclick="setTab('${k}')" class="px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap transition ${state.tab === k ? 'btn-primary shadow' : 'bg-white/85 text-emerald-950 border border-emerald-900/10'}">${label}</button>`).join('')}</div>`;
+    }
+    function renderHome() {
+      const t = i18n[state.lang] || i18n.ar;
+      const totalsByCur = {};
+      state.orders.forEach(o => {
+        const c = o.currency || 'TRY';
+        const amt = Number(o.qty || 0) * Number(o.unitPrice || 0);
+        totalsByCur[c] = (totalsByCur[c] || 0) + amt;
+      });
+      const curEntries = Object.entries(totalsByCur);
+      const salesDisplay = curEntries.length === 1
+        ? `${getCurrencySymbol(curEntries[0][0])} ${fmtDec(curEntries[0][1])}`
+        : curEntries.map(([c, val]) => `${getCurrencySymbol(c)} ${fmtDec(val)}`).join(' + ');
+
+      const kpis = [
+        { label: t.kpi1, val: salesDisplay || '₺ 0,00', icon: '📈' },
+        { label: t.kpi2, val: fmtNum(state.finishedUnits), icon: '📦' },
+        { label: t.kpi3, val: String(state.activeOrders), icon: '🏭' },
+        { label: t.kpi4, val: `${getCurrencySymbol(state.recipeCurrency || 'TRY')} ${fmtNum(state.rawValue)}`, icon: '🗄️' }
+      ];
+      return `
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">${kpis.map(k => `<div class="glass-card rounded-3xl p-3.5 space-y-2"><div class="flex items-center justify-between"><span class="text-base">${k.icon}</span><span class="text-[11px] font-bold text-emerald-800/80 text-end leading-tight">${k.label}</span></div><div class="text-sm sm:text-base font-extrabold text-emerald-950 text-end leading-snug">${k.val}</div></div>`).join('')}</div>
+          <div class="glass-card rounded-3xl p-4 space-y-3"><div class="flex items-center justify-between"><span class="px-2.5 py-1 rounded-full bg-emerald-100/80 text-emerald-900 text-[11px] font-extrabold">${t.cycleBadge}</span><h2 class="text-sm font-extrabold text-emerald-950">${t.cycleTitle}</h2></div><div class="space-y-2">${t.stages.map(st => `<button onclick="setTab('${st.id}')" class="w-full text-start p-3 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-900/10 flex items-center justify-between gap-3 transition"><span class="text-emerald-800 font-bold text-sm">‹</span><div class="flex-1 text-end"><div class="text-xs font-extrabold text-emerald-950">${st.title}</div><div class="text-[11px] font-semibold text-emerald-700/85">${st.desc}</div></div><span class="w-7 h-7 rounded-full bg-emerald-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${st.num}</span></button>`).join('')}</div></div>
+        </div>
+      `;
+    }
+        function getUiText() {
+      const map = {
+        ar: {
+          orderBadge: '01 الطلبيات', ordersTitle: '01 إدارة الطلبيات', addOrder: '+ إضافة طلبية',
+          newOrder: 'إضافة طلبية جديدة', editOrder: 'تعديل الطلبية', clientLbl: 'اسم العميل أو الموزع',
+          clientPh: 'مثال: شركة الشام التجارية', prodLbl: 'المنتج المطلوب', prodCustomPh: 'أو اكتب اسم المنتج يدوياً',
+          qtyLbl: 'الكمية (وحدة)', priceLbl: 'سعر الوحدة', curLbl: 'عملة الطلبية',
+          changeCur: '▼ تغيير العملة', hideCur: '▲ إخفاء القائمة', destLbl: 'وجهة الطلبية (محلي / تصدير)',
+          localBtn: 'محلي (سوريا)', exportBtn: 'تصدير (خارجي)', countryLbl: 'الدولة / المدينة',
+          countryPh: 'مثال: سوريا، السعودية، الإمارات، ألمانيا...', delivLbl: 'تاريخ التسليم المطلوب',
+          estTotal: 'الإجمالي التقديري', cancel: 'إلغاء', saveOrder: '✓ حفظ الطلبية',
+          total: 'الإجمالي', unitPrice: 'سعر الوحدة', qty: 'الكمية', delivery: 'التسليم',
+          edit: 'تعديل', planArrow: 'تخطيط ←', localWord: 'محلي', exportWord: 'تصدير',
+          defSyria: 'سوريا', defSaudi: 'السعودية', recipeBadge: '02-03 الوصفة & التكلفة',
+          recipeTitle: '02-03 الوصفات والتكلفة', recipeCurTitle: 'عملة الوصفات والتكلفة',
+          addProdBtn: '+ إضافة منتج قهوة جديد', stdRecipe: 'الوصفة القياسية للمنتج',
+          unitMeas: 'وحدة القياس', ingCount: 'مكونات الخلطة', addIngBtn: '+ إضافة مكون للوصفة',
+          laborLbl: 'عمالة ومصاريف تشغيلية', unitCost: 'تكلفة الوحدة', incWaste: 'شامل الهدر',
+          planBadge: '04 التخطيط والمخزون', planTitle: '04 التخطيط والمخزون',
+          chooseOrder: 'اختر طلبية معتمدة لفحص جاهزية المواد:', openProdOrderTitle: 'فتح أمر إنتاج',
+          unitWord: 'وحدة', availWh: 'المتوفر بالمستودع', reqProd: 'المطلوب للإنتاج',
+          blendIngs: 'مكونات الخلطة', allAvail: '✓ جميع المواد متوفرة بالمستودع', openProdBtn: 'فتح أمر إنتاج',
+          prodBadge: '05 الإنتاج', prodTitle: '05 خط الإنتاج', stDone: 'مكتمل',
+          stProg: 'قيد الإنتاج', stPlan: 'مخطط', completeProd: '✓ إتمام الإنتاج وترحيل للمستودع',
+          whBadge: '06 المستودع', whTitle: '06 المستودع والتقارير', addStock: '+ إضافة رصيد للمخزون',
+          expCsv: '↓ تصدير تقرير CSV / Excel', rawWh: 'مستودع المواد الخام', finWh: 'مستودع المنتجات الجاهزة',
+          movesLog: 'سجل حركات المخزون', availShort: 'المتوفر', repCardTitle: 'تقارير الإنتاج والمستودع',
+          retBadge: '07 المرتجعات', retTitle: '07 إدارة المرتجعات', retPur: 'مرتجع مشتريات (للمورد)',
+          retSal: 'مرتجع مبيعات (من عميل)', retProdLbl: 'المنتج المرتجع (اكتب أو اختر)',
+          retRawLbl: 'المادة الخام المرتجعة (اكتب أو اختر)', retItemPh: 'اكتب اسم الصنف المرتجع بحرية...',
+          retQtyLbl: 'الكمية المرتجعة', retDateLbl: 'تاريخ الإرجاع', retQualLbl: 'حالة الفحص الفني ومصير الكمية',
+          retDam: 'تالف / غير مطابق (هدر)', retGood: 'سليم (يعاد للمخزون)',
+          retRefSal: 'رقم الفاتورة / الطلبية المرجعية', retRefPur: 'رقم إشعار الشراء / المورد',
+          retPartySal: 'اسم العميل', retPartyPur: 'اسم المورد',
+          retReasonLbl: 'سبب الإرجاع وملاحظات الفحص', retReasonPh: 'مثال: اختلاف درجة التحميص أو ملاحظة تغليف...',
+          saveRet: '✓ تسجيل المرتجع وتحديث المخزون', retLogTitle: 'سجل المرتجعات المنفذة',
+          recordsWord: 'سجلات', restocked: '✓ معاد للمخزون', scrapped: '✕ مرحّل للهدر',
+          salesRet: 'مرتجع مبيعات', purchRet: 'مرتجع مشتريات'
+        },
+        tr: {
+          orderBadge: '01 Siparişler', ordersTitle: '01 Sipariş Yönetimi', addOrder: '+ Sipariş Ekle',
+          newOrder: 'Yeni Sipariş Ekle', editOrder: 'Siparişi Düzenle', clientLbl: 'Müşteri veya Distribütör',
+          clientPh: 'Örn: Şam Ticaret A.Ş.', prodLbl: 'Talep Edilen Ürün', prodCustomPh: 'Veya ürün adını manuel yazın',
+          qtyLbl: 'Miktar (Adet)', priceLbl: 'Birim Fiyat', curLbl: 'Sipariş Para Birimi',
+          changeCur: '▼ Para Birimi Seç', hideCur: '▲ Listeyi Gizle', destLbl: 'Sipariş Yönü (Yurt İçi / İhracat)',
+          localBtn: 'Yurt İçi (Suriye)', exportBtn: 'İhracat (Dış)', countryLbl: 'Ülke / Şehir',
+          countryPh: 'Örn: Suriye, Suudi Arabistan, BAE, Almanya...', delivLbl: 'İstenen Teslim Tarihi',
+          estTotal: 'Tahmini Toplam', cancel: 'İptal', saveOrder: '✓ Siparişi Kaydet',
+          total: 'Toplam', unitPrice: 'Birim Fiyat', qty: 'Miktar', delivery: 'Teslimat',
+          edit: 'Düzenle', planArrow: 'Planla ←', localWord: 'Yurt İçi', exportWord: 'İhracat',
+          defSyria: 'Suriye', defSaudi: 'Suudi Arabistan', recipeBadge: '02-03 Reçete & Maliyet',
+          recipeTitle: '02-03 Reçeteler ve Maliyet', recipeCurTitle: 'Reçete ve Maliyet Para Birimi',
+          addProdBtn: '+ Yeni Kahve Ürünü Ekle', stdRecipe: 'Standart Ürün Reçetesi',
+          unitMeas: 'Ölçü Birimi', ingCount: 'Karışım Bileşeni', addIngBtn: '+ Reçeteye Bileşen Ekle',
+          laborLbl: 'İşçilik ve İşletme Giderleri', unitCost: 'Birim Maliyet', incWaste: 'Fire Dahil',
+          planBadge: '04 Planlama & Stok', planTitle: '04 Planlama ve Stok',
+          chooseOrder: 'Malzeme uygunluğunu kontrol etmek için sipariş seçin:', openProdOrderTitle: 'Üretim Emri Aç',
+          unitWord: 'Adet', availWh: 'Depodaki Mevcut', reqProd: 'Üretim İhtiyacı',
+          blendIngs: 'Karışım Bileşenleri', allAvail: '✓ Tüm malzemeler depoda mevcut', openProdBtn: 'Üretim Emri Aç',
+          prodBadge: '05 Üretim', prodTitle: '05 Üretim Hattı', stDone: 'Tamamlandı',
+          stProg: 'Üretimde', stPlan: 'Planlandı', completeProd: '✓ Üretimi Tamamla ve Depoya Aktar',
+          whBadge: '06 Depo', whTitle: '06 Depo ve Raporlar', addStock: '+ Stok Bakiyesi Ekle',
+          expCsv: '↓ CSV / Excel Raporu Al', rawWh: 'Hammadde Deposu', finWh: 'Mamul Deposu',
+          movesLog: 'Stok Hareket Kayıtları', availShort: 'Mevcut', repCardTitle: 'Üretim ve Depo Raporları',
+          retBadge: '07 İadeler', retTitle: '07 İade Yönetimi', retPur: 'Alış İadesi (Tedarikçi)',
+          retSal: 'Satış İadesi (Müşteri)', retProdLbl: 'İade Ürün (Yazın veya Seçin)',
+          retRawLbl: 'İade Hammadde (Yazın veya Seçin)', retItemPh: 'İade kalemini serbestçe yazın...',
+          retQtyLbl: 'İade Miktarı', retDateLbl: 'İade Tarihi', retQualLbl: 'Kalite Kontrol ve Miktar Durumu',
+          retDam: 'Hatalı / Uygunsuz (Fire)', retGood: 'Sağlam (Stoğa Alınır)',
+          retRefSal: 'Fatura / Sipariş Referansı', retRefPur: 'Satınalma İrsaliyesi / Tedarikçi',
+          retPartySal: 'Müşteri Adı', retPartyPur: 'Tedarikçi Adı',
+          retReasonLbl: 'İade Nedeni ve Kontrol Notu', retReasonPh: 'Örn: Kavurma farkı veya ambalaj notu...',
+          saveRet: '✓ İadeyi Kaydet ve Stoğu Güncelle', retLogTitle: 'Gerçekleşen İade Kayıtları',
+          recordsWord: 'Kayıt', restocked: '✓ Stoğa Alındı', scrapped: '✕ Fireye Ayrıldı',
+          salesRet: 'Satış İadesi', purchRet: 'Alış İadesi'
+        },
+        en: {
+          orderBadge: '01 Orders', ordersTitle: '01 Order Management', addOrder: '+ Add Order',
+          newOrder: 'Add New Order', editOrder: 'Edit Order', clientLbl: 'Client or Distributor',
+          clientPh: 'e.g. Sham Trading Co.', prodLbl: 'Requested Product', prodCustomPh: 'Or type product name manually',
+          qtyLbl: 'Quantity (Units)', priceLbl: 'Unit Price', curLbl: 'Order Currency',
+          changeCur: '▼ Change Currency', hideCur: '▲ Hide List', destLbl: 'Order Destination (Local / Export)',
+          localBtn: 'Local (Syria)', exportBtn: 'Export (International)', countryLbl: 'Country / City',
+          countryPh: 'e.g. Syria, Saudi Arabia, UAE, Germany...', delivLbl: 'Requested Delivery Date',
+          estTotal: 'Estimated Total', cancel: 'Cancel', saveOrder: '✓ Save Order',
+          total: 'Total', unitPrice: 'Unit Price', qty: 'Quantity', delivery: 'Delivery',
+          edit: 'Edit', planArrow: 'Plan ←', localWord: 'Local', exportWord: 'Export',
+          defSyria: 'Syria', defSaudi: 'Saudi Arabia', recipeBadge: '02-03 Recipe & Cost',
+          recipeTitle: '02-03 Recipes & Cost', recipeCurTitle: 'Recipes & Cost Currency',
+          addProdBtn: '+ Add New Coffee Product', stdRecipe: 'Standard Product Recipe',
+          unitMeas: 'Measurement Unit', ingCount: 'Blend Ingredients', addIngBtn: '+ Add Ingredient to Recipe',
+          laborLbl: 'Labor & Overhead Costs', unitCost: 'Unit Cost', incWaste: 'Waste Included',
+          planBadge: '04 Planning & Stock', planTitle: '04 Planning & Stock',
+          chooseOrder: 'Select an approved order to check material readiness:', openProdOrderTitle: 'Open Production Order',
+          unitWord: 'Units', availWh: 'Available Stock', reqProd: 'Required Qty',
+          blendIngs: 'Blend Ingredients', allAvail: '✓ All materials available in warehouse', openProdBtn: 'Open Production Order',
+          prodBadge: '05 Production', prodTitle: '05 Production Line', stDone: 'Completed',
+          stProg: 'In Progress', stPlan: 'Planned', completeProd: '✓ Complete Production & Transfer to Stock',
+          whBadge: '06 Warehouse', whTitle: '06 Warehouse & Reports', addStock: '+ Add Stock Balance',
+          expCsv: '↓ Export CSV / Excel Report', rawWh: 'Raw Material Warehouse', finWh: 'Finished Goods Warehouse',
+          movesLog: 'Stock Movement Log', availShort: 'Available', repCardTitle: 'Production & Warehouse Reports',
+          retBadge: '07 Returns', retTitle: '07 Returns Management', retPur: 'Purchase Return (Supplier)',
+          retSal: 'Sales Return (Customer)', retProdLbl: 'Returned Product (Type or Select)',
+          retRawLbl: 'Returned Raw Material (Type or Select)', retItemPh: 'Type returned item freely...',
+          retQtyLbl: 'Returned Quantity', retDateLbl: 'Return Date', retQualLbl: 'Quality Inspection & Disposition',
+          retDam: 'Damaged / Non-conforming (Scrap)', retGood: 'Good (Restock)',
+          retRefSal: 'Invoice / Order Reference', retRefPur: 'Purchase Notice / Supplier Ref',
+          retPartySal: 'Customer Name', retPartyPur: 'Supplier Name',
+          retReasonLbl: 'Return Reason & Inspection Notes', retReasonPh: 'e.g. Roast variation or packaging note...',
+          saveRet: '✓ Save Return & Update Stock', retLogTitle: 'Processed Returns Log',
+          recordsWord: 'Records', restocked: '✓ Restocked', scrapped: '✕ Scrapped',
+          salesRet: 'Sales Return', purchRet: 'Purchase Return'
+        }
+      };
+      return map[state.lang] || map.ar;
+    }
+        function renderOrderFormCard() {
+      const f = state.orderForm;
+      if (!f) return '';
+      const u = getUiText();
+      const isEdit = typeof f.editIdx === 'number' && f.editIdx >= 0;
+      const isExport = f.destType === 'export';
+      const curCode = f.currency || 'USD';
+      const curObj = CURRENCIES[curCode] || CURRENCIES.USD;
+      const sym = getCurrencySymbol(curCode);
+      const total = Number(f.qty || 0) * Number(f.unitPrice || 0);
+      const productOptions = state.recipes.map(r => r.name);
+      const isCurOpen = !!f.currencyOpen;
+      return `
+        <div class="glass-card rounded-3xl p-4 space-y-3 border-2 border-emerald-700/25">
+          <div class="flex items-center justify-between border-b border-emerald-900/10 pb-2"><span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 text-xs font-extrabold">${f.id}</span><h3 class="text-sm font-extrabold text-emerald-950">${isEdit ? u.editOrder : u.newOrder}</h3></div>
+          <div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${u.clientLbl}</label><input id="ordClient" type="text" value="${f.client || ''}" placeholder="${u.clientPh}" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" /></div>
+          <div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${u.prodLbl}</label><select id="ordProductSelect" onchange="syncOrderProductSelect()" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-emerald-50/70 text-xs font-extrabold text-emerald-950 text-end">${productOptions.map(p => `<option value="${p}" ${f.product === p ? 'selected' : ''}>${p}</option>`).join('')}</select><input id="ordProductCustom" type="text" value="${f.product || ''}" placeholder="${u.prodCustomPh}" class="w-full p-2.5 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end mt-1.5" /></div>
+          <div class="grid grid-cols-2 gap-2.5"><div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${u.qtyLbl}</label><input id="ordQty" type="number" min="1" value="${f.qty ?? 100}" oninput="previewOrderTotal()" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-extrabold text-emerald-950 text-end" /></div><div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${u.priceLbl} (${sym})</label><input id="ordPrice" type="number" min="0" step="any" value="${f.unitPrice ?? 100}" oninput="previewOrderTotal()" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-extrabold text-emerald-950 text-end" /></div></div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-900 text-[11px] font-extrabold">${curCode} · ${sym}</span>
+              <label class="block text-xs font-extrabold text-emerald-950 text-end">${u.curLbl}</label>
+            </div>
+            <button type="button" onclick="toggleOrderCurrencyMenu()" class="w-full px-3.5 py-3 rounded-2xl bg-emerald-50/90 hover:bg-emerald-100/80 border border-emerald-900/15 flex items-center justify-between gap-2 transition">
+              <span class="text-xs font-extrabold text-emerald-800">${isCurOpen ? u.hideCur : u.changeCur}</span>
+              <span class="text-xs font-extrabold text-emerald-950">${curObj.label}</span>
+            </button>
+            ${isCurOpen ? `
+              <div class="space-y-1.5 pt-1">
+                ${Object.values(CURRENCIES).map(c => {
+                  const active = curCode === c.code;
+                  return `
+                    <button type="button" onclick="changeOrderFormCurrency('${c.code}')" class="w-full px-3.5 py-2.5 rounded-2xl flex items-center justify-between gap-2 text-xs font-extrabold transition border ${active ? 'btn-primary border-transparent shadow-sm' : 'bg-white/95 hover:bg-emerald-50/90 text-emerald-950 border-emerald-900/10'}">
+                      <span class="px-2 py-0.5 rounded-full text-[11px] ${active ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-900'}">${c.code}</span>
+                      <span class="flex-1 text-end">${c.label}</span>
+                      <span class="w-4 h-4 rounded-full flex items-center justify-center border ${active ? 'border-white bg-white text-emerald-900' : 'border-emerald-900/25'}">${active ? '✓' : ''}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+          <div class="space-y-1.5"><label class="block text-xs font-extrabold text-emerald-950 text-end">${u.destLbl}</label><div class="grid grid-cols-2 gap-2"><button type="button" onclick="setOrderFormDest('local')" class="p-3 rounded-2xl text-xs font-extrabold border ${!isExport ? 'btn-primary border-transparent shadow' : 'bg-white text-emerald-950 border-emerald-900/15'}">${u.localBtn}</button><button type="button" onclick="setOrderFormDest('export')" class="p-3 rounded-2xl text-xs font-extrabold border ${isExport ? 'btn-primary border-transparent shadow' : 'bg-white text-emerald-950 border-emerald-900/15'}">${u.exportBtn}</button></div></div>
+          <div class="space-y-1"><div class="flex items-center justify-between"><span class="inline-flex items-center gap-1.5">${getCountryBadge(f.country || (isExport ? u.defSaudi : u.defSyria))}</span><label class="block text-xs font-extrabold text-emerald-950 text-end">${u.countryLbl}</label></div><input id="ordCountry" type="text" value="${f.country || (isExport ? u.defSaudi : u.defSyria)}" oninput="previewOrderCountryBadge()" placeholder="${u.countryPh}" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" /></div>
+          <div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${u.delivLbl}</label><input id="ordDelivery" type="text" value="${f.delivery || '2026-12-15'}" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-emerald-50/60 text-xs font-bold text-emerald-950 text-center" /></div>
+          <div id="ordLiveTotal" class="p-3 rounded-2xl bg-emerald-50 flex items-center justify-between"><span class="text-sm font-extrabold text-emerald-950">${sym} ${fmtDec(total)}</span><span class="text-xs font-bold text-emerald-700">${u.estTotal}</span></div>
+          <div class="grid grid-cols-2 gap-2 pt-1"><button type="button" onclick="cancelOrderForm()" class="w-full py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-emerald-950 font-extrabold text-xs">${u.cancel}</button><button type="button" onclick="saveOrderForm()" class="w-full py-2.5 rounded-2xl btn-primary font-extrabold text-xs shadow">${u.saveOrder}</button></div>
+        </div>
+      `;
+    }
+    function renderOrdersStage() {
+      const u = getUiText();
+      return `
+        <div class="space-y-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-white/85 text-xs font-extrabold text-emerald-900">${u.orderBadge}</div>
+          <div class="flex items-center justify-between gap-2"><button onclick="openNewOrderModal()" class="px-4 py-2.5 rounded-2xl btn-primary text-xs font-extrabold shadow">${u.addOrder}</button><h2 class="text-xl font-extrabold text-emerald-950">${u.ordersTitle}</h2></div>
+          ${renderOrderFormCard()}
+          <div class="space-y-3">${state.orders.map((o, idx) => {
+            const sym = getCurrencySymbol(o.currency || 'TRY');
+            const isExport = o.destType === 'export';
+            const destWord = isExport ? u.exportWord : u.localWord;
+            const country = (o.country || (isExport ? u.defSaudi : u.defSyria)).trim();
+            return `
+            <div class="glass-card rounded-3xl p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2"><span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-extrabold">${o.status}</span><div class="text-end"><div class="text-base font-extrabold text-emerald-950">${o.id}</div><div class="text-xs font-bold text-emerald-700">${o.client}</div><div class="text-[11px] font-bold text-emerald-800/90 mt-0.5"><span class="inline-flex items-center gap-1.5">${destWord} · ${country} ${getCountryBadge(country)}</span></div></div></div>
+              <div class="text-xs font-extrabold text-emerald-950 text-end">${o.product}</div>
+              <div class="grid grid-cols-3 gap-2 text-center"><div class="p-2.5 rounded-2xl bg-emerald-50/80"><div class="text-[10px] font-bold text-emerald-700">${u.total}</div><div class="text-xs font-extrabold text-emerald-950 mt-0.5">${sym} ${fmtDec(Number(o.qty || 0) * Number(o.unitPrice || 0))}</div></div><div class="p-2.5 rounded-2xl bg-emerald-50/80"><div class="text-[10px] font-bold text-emerald-700">${u.unitPrice}</div><div class="text-xs font-extrabold text-emerald-950 mt-0.5">${sym} ${fmtDec(o.unitPrice)}</div></div><div class="p-2.5 rounded-2xl bg-emerald-50/80"><div class="text-[10px] font-bold text-emerald-700">${u.qty}</div><div class="text-xs font-extrabold text-emerald-950 mt-0.5">${fmtNum(o.qty)}</div></div></div>
+              <div class="flex items-center justify-between text-xs font-bold text-emerald-700 pt-1 border-t border-emerald-900/10"><span>${u.delivery}: ${o.delivery}</span><div class="flex items-center gap-3"><button onclick="editOrderModal(${idx})" class="text-emerald-800 font-extrabold">${u.edit}</button><button onclick="goPlanOrder('${o.id}')" class="text-emerald-950 font-extrabold">${u.planArrow}</button></div></div>
+            </div>
+          `; }).join('')}</div>
+        </div>
+      `;
+    }
+        function renderRecipesStage() {
+      const u = getUiText();
+      const rec = state.recipes[state.selectedRecipeIdx] || state.recipes[0];
+      const unitCost = calcRecipeUnitCost(rec);
+      const rCur = state.recipeCurrency || 'TRY';
+      const rCurObj = CURRENCIES[rCur] || CURRENCIES.TRY;
+      const sym = getCurrencySymbol(rCur);
+      const isRecCurOpen = !!state.recipeCurrencyOpen;
+      return `
+        <div class="space-y-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-white/85 text-xs font-extrabold text-emerald-900">${u.recipeBadge}</div>
+          <h2 class="text-xl font-extrabold text-emerald-950 text-end">${u.recipeTitle}</h2>
+          <div class="glass-card rounded-3xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 text-xs font-extrabold">${rCur} · ${sym}</span>
+              <span class="text-xs font-extrabold text-emerald-950">${u.recipeCurTitle}</span>
+            </div>
+            <button type="button" onclick="toggleRecipeCurrencyMenu()" class="w-full px-3.5 py-2.5 rounded-2xl bg-emerald-50/90 hover:bg-emerald-100/80 border border-emerald-900/15 flex items-center justify-between gap-2 transition">
+              <span class="text-xs font-extrabold text-emerald-800">${isRecCurOpen ? u.hideCur : u.changeCur}</span>
+              <span class="text-xs font-extrabold text-emerald-950">${rCurObj.label}</span>
+            </button>
+            ${isRecCurOpen ? `
+              <div class="space-y-1.5 pt-1">
+                ${Object.values(CURRENCIES).map(c => {
+                  const active = rCur === c.code;
+                  return `
+                    <button type="button" onclick="setRecipeCurrency('${c.code}')" class="w-full px-3.5 py-2.5 rounded-2xl flex items-center justify-between gap-2 text-xs font-extrabold transition border ${active ? 'btn-primary border-transparent shadow-sm' : 'bg-white/95 hover:bg-emerald-50/90 text-emerald-950 border-emerald-900/10'}">
+                      <span class="px-2 py-0.5 rounded-full text-[11px] ${active ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-900'}">${c.code}</span>
+                      <span class="flex-1 text-end">${c.label}</span>
+                      <span class="w-4 h-4 rounded-full flex items-center justify-center border ${active ? 'border-white bg-white text-emerald-900' : 'border-emerald-900/25'}">${active ? '✓' : ''}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+          <div class="space-y-2">${state.recipes.map((r, i) => `<button onclick="selectRecipe(${i})" class="w-full p-3.5 rounded-2xl text-end font-extrabold text-xs transition ${state.selectedRecipeIdx === i ? 'btn-primary shadow' : 'bg-white/90 text-emerald-950 border border-emerald-900/10'}">${r.name}</button>`).join('')}<button onclick="addNewRecipeModal()" class="w-full p-3 rounded-2xl bg-emerald-50 border border-dashed border-emerald-800/40 text-emerald-900 text-xs font-extrabold">${u.addProdBtn}</button></div>
+          <div class="glass-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-start justify-between border-b border-emerald-900/10 pb-2"><span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-900 text-xs font-extrabold">${u.stdRecipe}</span><h3 class="text-base font-extrabold text-emerald-950 text-end">${rec.name}</h3></div>
+            <div class="flex items-center justify-between text-xs font-bold text-emerald-700"><span>${u.unitMeas}: ${rec.unit}</span><span>${rec.ingredients.length} ${u.ingCount}</span></div>
+            <div class="space-y-2">${rec.ingredients.map((ing, idx) => `<div class="p-3 rounded-2xl bg-emerald-50/80 border border-emerald-900/10 flex items-center justify-between gap-2"><div class="text-start"><div class="text-sm font-extrabold text-emerald-950">${sym} ${fmtDec(ing.cost)}</div><div class="flex items-center gap-2 text-[11px] font-bold mt-0.5"><button onclick="editIngredientModal(${idx})" class="text-emerald-800">${u.edit}</button><button onclick="deleteIngredient(${idx})" class="text-rose-600">✕</button></div></div><div class="text-end"><div class="text-xs font-extrabold text-emerald-950">${ing.name}</div><div class="text-[11px] font-semibold text-emerald-700">${ing.qty} ${ing.unit} · %${ing.waste}</div></div></div>`).join('')}</div>
+            <button onclick="addIngredientModal()" class="w-full py-2.5 rounded-2xl bg-emerald-100/80 text-emerald-950 text-xs font-extrabold">${u.addIngBtn}</button>
+            <div class="p-3 rounded-2xl bg-white border border-emerald-900/10 flex items-center justify-between"><button onclick="editLaborCostModal()" class="text-sm font-extrabold text-emerald-950 underline decoration-dotted">${sym} ${fmtDec(state.laborCost)}</button><span class="text-xs font-bold text-emerald-700">${u.laborLbl}</span></div>
+            <div class="p-4 rounded-2xl btn-primary flex items-center justify-between"><div class="text-start"><div class="text-xl font-extrabold">${sym} ${fmtDec(unitCost)}</div><div class="text-[10px] opacity-80">${u.incWaste}</div></div><div class="text-end"><div class="text-sm font-extrabold">${u.unitCost}</div><div class="text-[11px] opacity-85">${rec.unit}</div></div></div>
+          </div>
+        </div>
+      `;
+    }
+    function renderPlanningStage() {
+      const u = getUiText();
+      const ord = state.orders.find(o => o.id === state.selectedPlanOrderId) || state.orders[0];
+      const rec = state.recipes.find(r => r.name === ord.product) || state.recipes[0];
+      const reqs = rec.ingredients.map(ing => {
+        const needed = Number((ing.qty * ord.qty * (1 + ing.waste / 100)).toFixed(2));
+        const st = state.rawStock.find(s => s.name === ing.name);
+        const avail = st ? st.qty : 0;
+        return { name: ing.name, unit: ing.unit, needed, avail, ok: avail >= needed };
+      });
+      const allReady = reqs.every(r => r.ok);
+      return `
+        <div class="space-y-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-white/85 text-xs font-extrabold text-emerald-900">${u.planBadge}</div>
+          <h2 class="text-xl font-extrabold text-emerald-950 text-end">${u.planTitle}</h2>
+          <p class="text-xs font-bold text-emerald-800 text-end">${u.chooseOrder}</p>
+          <div class="space-y-2">${state.orders.map(o => `<button onclick="selectPlanOrder('${o.id}')" class="w-full p-3.5 rounded-2xl flex items-center justify-between text-xs font-extrabold transition ${ord.id === o.id ? 'btn-primary shadow' : 'bg-white/90 text-emerald-950 border border-emerald-900/10'}"><span>${o.id}</span><span>${o.product}</span></button>`).join('')}</div>
+          <div class="glass-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-start justify-between"><span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-900 text-xs font-extrabold">${u.openProdOrderTitle}</span><div class="text-end"><div class="text-base font-extrabold text-emerald-950">${ord.id} · ${ord.client}</div><div class="text-xs font-bold text-emerald-700">${ord.product} — ${fmtNum(ord.qty)} ${u.unitWord}</div></div></div>
+            <div class="space-y-2">${reqs.map(r => `<div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-900/10 space-y-1.5"><div class="flex items-center justify-between"><span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-bold">${r.ok ? '✓' : '!'}</span><span class="text-xs font-extrabold text-emerald-950">${r.name}</span></div><div class="flex items-center justify-between text-[11px] font-bold text-emerald-800"><span>${u.availWh}: ${fmtNum(r.avail)} ${r.unit}</span><span>${u.reqProd}: ${fmtNum(r.needed)} ${r.unit}</span></div></div>`).join('')}</div>
+            <div class="flex items-center justify-between text-xs font-extrabold text-emerald-800 pt-1"><span>${reqs.length} ${u.blendIngs}</span><span>${allReady ? u.allAvail : ''}</span></div>
+            <button onclick="createProductionOrder('${ord.id}')" class="w-full py-3 rounded-2xl btn-primary font-extrabold text-sm shadow">${u.openProdBtn}</button>
+          </div>
+        </div>
+      `;
+    }
+        function renderProductionStage() {
+      const u = getUiText();
+      return `
+        <div class="space-y-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-white/85 text-xs font-extrabold text-emerald-900">${u.prodBadge}</div>
+          <h2 class="text-xl font-extrabold text-emerald-950 text-end">${u.prodTitle}</h2>
+          <div class="space-y-3">${state.prodOrders.map((po, i) => {
+            const done = po.stage === 'completed';
+            return `
+              <div class="glass-card rounded-3xl p-4 space-y-3">
+                <div class="flex items-start justify-between"><span class="px-3 py-1 rounded-full text-xs font-extrabold ${done ? 'bg-emerald-100 text-emerald-900' : 'bg-emerald-50 text-emerald-800'}">${done ? u.stDone : (po.stage === 'in_progress' ? u.stProg : u.stPlan)}</span><div class="text-end"><div class="text-base font-extrabold text-emerald-950">${po.code}</div><div class="text-xs font-bold text-emerald-700">${u.delivery}: ${po.delivery} (${po.orderRef || ''})</div></div></div>
+                <div class="text-sm font-extrabold text-emerald-950 text-end">${po.product} — ${fmtNum(po.qty)} ${po.unitLabel || u.unitWord}</div>
+                <div class="grid grid-cols-3 gap-2 text-center">${['roast', 'blend', 'pack'].map((st, idx) => `<button onclick="setProdStep(${i},'${st}')" class="p-2.5 rounded-2xl text-xs font-extrabold border ${done || idx === 0 ? 'bg-emerald-100 text-emerald-950 border-emerald-700/25' : 'bg-white text-emerald-800 border-emerald-900/10'}">${idx + 1}. ${['تحميص', 'خلط', 'تعبئة'][idx]}</button>`).join('')}</div>
+                ${!done ? `<button onclick="completeProduction(${i})" class="w-full py-3 rounded-2xl btn-primary font-extrabold text-xs shadow">${u.completeProd}</button>` : ''}
+              </div>
+            `;
+          }).join('')}</div>
+        </div>
+      `;
+    }
+    function renderWarehouseStage() {
+      const u = getUiText();
+      return `
+        <div class="space-y-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-white/85 text-xs font-extrabold text-emerald-900">${u.whBadge}</div>
+          <div class="flex items-center justify-between gap-2"><button onclick="addStockModal()" class="px-3.5 py-2 rounded-2xl btn-primary text-xs font-extrabold shadow">${u.addStock}</button><h2 class="text-xl font-extrabold text-emerald-950">${u.whTitle}</h2></div>
+          <button onclick="exportCSV()" class="w-full py-2.5 rounded-2xl bg-white/90 border border-emerald-900/15 text-emerald-950 text-xs font-extrabold">${u.expCsv}</button>
+          <div class="grid grid-cols-2 gap-2"><button onclick="setWhSub('raw')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.whSubTab === 'raw' ? 'btn-primary shadow' : 'bg-white/85 text-emerald-950'}">${u.rawWh}</button><button onclick="setWhSub('finished')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.whSubTab === 'finished' ? 'btn-primary shadow' : 'bg-white/85 text-emerald-950'}">${u.finWh}</button></div>
+          ${state.whSubTab === 'raw' ? `<div class="glass-card rounded-3xl p-4 space-y-2.5">${state.rawStock.map(s => `<div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-900/10 flex items-center justify-between"><span class="text-sm font-extrabold text-emerald-950">${fmtNum(s.qty)} ${s.unit}</span><div class="text-end"><div class="text-xs font-extrabold text-emerald-950">${s.name}</div><div class="text-[11px] font-semibold text-emerald-700">${u.availShort}</div></div></div>`).join('')}</div>` : `<div class="glass-card rounded-3xl p-4 space-y-2.5">${state.recipes.map((r, i) => `<div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-900/10 flex items-center justify-between"><span class="text-sm font-extrabold text-emerald-950">${fmtNum(i === 1 ? state.finishedUnits : 400 + i * 250)} ${u.unitWord}</span><div class="text-end"><div class="text-xs font-extrabold text-emerald-950">${r.name}</div><div class="text-[11px] font-semibold text-emerald-700">${r.unit}</div></div></div>`).join('')}</div>`}
+          <div class="glass-card rounded-3xl p-4 space-y-2.5"><h3 class="text-sm font-extrabold text-emerald-950 text-end">${u.movesLog}</h3>${state.movements.map(m => `<div class="p-3 rounded-2xl bg-white/80 border border-emerald-900/10 flex items-center justify-between"><div class="text-start"><div class="text-xs font-extrabold text-emerald-900">${m.qty}</div><div class="text-[10px] font-semibold text-emerald-700">${m.date}</div></div><div class="text-end"><div class="text-xs font-extrabold text-emerald-950">${m.item}</div><div class="text-[11px] font-semibold text-emerald-700">${m.type} · ${m.ref}</div></div></div>`).join('')}</div>
+          <div class="glass-card rounded-3xl p-4 space-y-2"><h3 class="text-sm font-extrabold text-emerald-950 text-end">${u.repCardTitle}</h3><button onclick="exportCSV()" class="w-full py-2.5 rounded-2xl bg-emerald-50 border border-emerald-900/15 text-emerald-950 text-xs font-extrabold">${u.expCsv}</button></div>
+        </div>
+      `;
+    }
+    function renderReturnsStage() {
+      const u = getUiText();
+      const isPur = state.retType === 'purchase';
+      const isDam = state.retQuality === 'damaged';
+      const itemList = isPur ? state.rawStock.map(s => s.name) : state.recipes.map(r => r.name);
+      return `
+        <div class="space-y-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-white/85 text-xs font-extrabold text-emerald-900">${u.retBadge}</div>
+          <h2 class="text-xl font-extrabold text-emerald-950 text-end">${u.retTitle}</h2>
+          <div class="glass-card rounded-3xl p-4 space-y-3">
+            <div class="grid grid-cols-2 gap-2"><button type="button" onclick="setRetType('purchase')" class="p-3 rounded-2xl text-xs font-extrabold border ${isPur ? 'btn-primary border-transparent shadow' : 'bg-white text-emerald-950 border-emerald-900/15'}">${u.retPur}</button><button type="button" onclick="setRetType('sales')" class="p-3 rounded-2xl text-xs font-extrabold border ${!isPur ? 'btn-primary border-transparent shadow' : 'bg-white text-emerald-950 border-emerald-900/15'}">${u.retSal}</button></div>
+            <div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${isPur ? u.retRawLbl : u.retProdLbl}</label><select id="retItemSelect" onchange="syncRetItemSelect()" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-emerald-50/70 text-xs font-extrabold text-emerald-950 text-end">${itemList.map(it => `<option value="${it}" ${state.retCustomItem === it ? 'selected' : ''}>${it}</option>`).join('')}</select><input id="retItemCustom" type="text" value="${state.retCustomItem || itemList[0] || ''}" placeholder="${u.retItemPh}" class="w-full p-2.5 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end mt-1.5" /></div>
+            <div class="grid grid-cols-2 gap-2.5"><div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${u.retQtyLbl}</label><input id="retQty" type="number" min="1" value="10" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-extrabold text-emerald-950 text-end" /></div><div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${u.retDateLbl}</label><input id="retDate" type="text" value="2026-12-01" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-emerald-50/60 text-xs font-bold text-emerald-950 text-center" /></div></div>
+            <div class="space-y-1.5"><label class="block text-xs font-extrabold text-emerald-950 text-end">${u.retQualLbl}</label><div class="grid grid-cols-2 gap-2"><button type="button" onclick="setRetQuality('damaged')" class="p-3 rounded-2xl text-xs font-extrabold border ${isDam ? 'btn-primary border-transparent shadow' : 'bg-white text-emerald-950 border-emerald-900/15'}">${u.retDam}</button><button type="button" onclick="setRetQuality('good')" class="p-3 rounded-2xl text-xs font-extrabold border ${!isDam ? 'btn-primary border-transparent shadow' : 'bg-white text-emerald-950 border-emerald-900/15'}">${u.retGood}</button></div></div>
+            <div class="grid grid-cols-2 gap-2.5"><div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${isPur ? u.retRefPur : u.retRefSal}</label><input id="retRef" type="text" value="${isPur ? 'PUR-2026-019' : 'SIP-2026-062'}" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" /></div><div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${isPur ? u.retPartyPur : u.retPartySal}</label><input id="retParty" type="text" value="${isPur ? 'مورد المواد الخام' : 'عميل التجزئة'}" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" /></div></div>
+            <div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${u.retReasonLbl}</label><input id="retReason" type="text" value="${state.retReason || ''}" placeholder="${u.retReasonPh}" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" /></div>
+            <button type="button" onclick="saveReturn()" class="w-full py-3 rounded-2xl btn-primary font-extrabold text-xs shadow">${u.saveRet}</button>
+          </div>
+          <div class="glass-card rounded-3xl p-4 space-y-2.5"><div class="flex items-center justify-between"><span class="text-xs font-bold text-emerald-700">${state.returns.length} ${u.recordsWord}</span><h3 class="text-sm font-extrabold text-emerald-950">${u.retLogTitle}</h3></div>${state.returns.map(r => `<div class="p-3 rounded-2xl bg-emerald-50/80 border border-emerald-900/10 space-y-1.5"><div class="flex items-center justify-between"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${r.quality === 'good' ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-700'}">${r.quality === 'good' ? u.restocked : u.scrapped}</span><div class="text-end"><span class="text-xs font-extrabold text-emerald-950">${r.id}</span><span class="text-[11px] font-bold text-emerald-700 mr-1">· ${r.type === 'sales' ? u.salesRet : u.purchRet}</span></div></div><div class="text-xs font-extrabold text-emerald-950 text-end">${r.product} — ${fmtNum(r.qty)} ${u.unitWord}</div><div class="flex items-center justify-between text-[11px] font-semibold text-emerald-700"><span>${r.date}</span><span>${r.party || ''} (${r.ref || ''})</span></div>${r.reason ? `<div class="text-[11px] font-bold text-emerald-800 bg-white/80 px-2.5 py-1.5 rounded-xl text-end">${r.reason}</div>` : ''}</div>`).join('')}</div>
+        </div>
+      `;
+    }
+        function render() {
+      const root = document.getElementById('app');
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+      const bodyMap = { home: renderHome(), s1: renderOrdersStage(), s23: renderRecipesStage(), s4: renderPlanningStage(), s5: renderProductionStage(), s6: renderWarehouseStage(), s7: renderReturnsStage() };
+      root.innerHTML = `${renderHeader()}${renderNav()}${bodyMap[state.tab] || renderHome()}`;
+      saveState();
+    }
+    function setLang(l) { state.lang = l; render(); }
+    function setTab(t) { state.tab = t; render(); }
+    function setWhSub(s) { state.whSubTab = s; render(); }
+    function selectRecipe(i) { state.selectedRecipeIdx = i; render(); }
+    function selectPlanOrder(id) { state.selectedPlanOrderId = id; render(); }
+    function goPlanOrder(id) { state.selectedPlanOrderId = id; state.tab = 's4'; render(); }
+    function syncOrderFormInputs() {
+      if (!state.orderForm) return;
+      const c = document.getElementById('ordClient');
+      const pc = document.getElementById('ordProductCustom');
+      const q = document.getElementById('ordQty');
+      const pr = document.getElementById('ordPrice');
+      const co = document.getElementById('ordCountry');
+      const dl = document.getElementById('ordDelivery');
+      if (c) state.orderForm.client = c.value;
+      if (pc && pc.value.trim()) state.orderForm.product = pc.value.trim();
+      if (q) state.orderForm.qty = Number(q.value) || 0;
+      if (pr) state.orderForm.unitPrice = Number(pr.value) || 0;
+      if (co) state.orderForm.country = co.value;
+      if (dl) state.orderForm.delivery = dl.value;
+    }
+    function openNewOrderModal() {
+      const nextNum = 'SIP-2026-' + String(62 + state.orders.length).padStart(3, '0');
+      state.orderForm = {
+        editIdx: -1, id: nextNum, client: '', product: state.recipes[0]?.name || '',
+        qty: 100, unitPrice: 100, currency: 'USD', currencyOpen: false,
+        destType: 'local', country: 'سوريا', delivery: '2026-12-15'
+      };
+      render();
+    }
+    function editOrderModal(idx) {
+      const o = state.orders[idx];
+      if (!o) return;
+      state.orderForm = Object.assign({ currency: 'TRY', destType: 'local', country: 'سوريا', currencyOpen: false }, structuredClone(o), { editIdx: idx });
+      render();
+    }
+    function cancelOrderForm() { state.orderForm = null; render(); }
+    function syncOrderProductSelect() {
+      syncOrderFormInputs();
+      const sel = document.getElementById('ordProductSelect');
+      const inp = document.getElementById('ordProductCustom');
+      if (sel && inp) { inp.value = sel.value; state.orderForm.product = sel.value; }
+    }
+    function toggleOrderCurrencyMenu() {
+      if (!state.orderForm) return;
+      syncOrderFormInputs();
+      state.orderForm.currencyOpen = !state.orderForm.currencyOpen;
+      render();
+    }
+    function changeOrderFormCurrency(code) {
+      if (!state.orderForm) return;
+      syncOrderFormInputs();
+      state.orderForm.currency = code;
+      state.orderForm.currencyOpen = false;
+      render();
+    }
+    function setOrderFormDest(destType) {
+      if (!state.orderForm) return;
+      syncOrderFormInputs();
+      state.orderForm.destType = destType;
+      const co = (state.orderForm.country || '').trim();
+      if (destType === 'local' && (!co || co === 'السعودية' || co === 'Saudi Arabia' || co === 'Suudi Arabistan')) state.orderForm.country = 'سوريا';
+      if (destType === 'export' && (!co || co === 'سوريا' || co === 'Syria' || co === 'Suriye')) state.orderForm.country = 'السعودية';
+      render();
+    }
+    function previewOrderCountryBadge() {
+      syncOrderFormInputs();
+      render();
+    }
+    function previewOrderTotal() {
+      if (!state.orderForm) return;
+      const sym = getCurrencySymbol(state.orderForm.currency || 'USD');
+      const q = Number(document.getElementById('ordQty')?.value || 0);
+      const pr = Number(document.getElementById('ordPrice')?.value || 0);
+      const el = document.getElementById('ordLiveTotal');
+      if (el) el.firstElementChild.textContent = `${sym} ${fmtDec(q * pr)}`;
+    }
+    function saveOrderForm() {
+      if (!state.orderForm) return;
+      syncOrderFormInputs();
+      const f = state.orderForm;
+      const destType = f.destType === 'export' ? 'export' : 'local';
+      const country = (f.country || '').trim() || (destType === 'export' ? 'السعودية' : 'سوريا');
+      const item = {
+        id: f.id, client: (f.client || '').trim() || 'عميل جديد',
+        product: (f.product || '').trim() || state.recipes[0]?.name || 'منتج قهوة',
+        qty: Number(f.qty) || 1, unitPrice: Number(f.unitPrice) || 0,
+        currency: f.currency || 'USD', destType, country,
+        delivery: (f.delivery || '').trim() || '2026-12-15', status: 'معتمدة'
+      };
+      if (typeof f.editIdx === 'number' && f.editIdx >= 0) state.orders[f.editIdx] = item;
+      else state.orders.unshift(item);
+      state.orderForm = null;
+      render();
+    }
+    function toggleRecipeCurrencyMenu() { state.recipeCurrencyOpen = !state.recipeCurrencyOpen; render(); }
+    function setRecipeCurrency(code) { state.recipeCurrency = code; state.recipeCurrencyOpen = false; render(); }
+    function addNewRecipeModal() {
+      const name = prompt('اسم منتج القهوة الجديد:');
+      if (!name || !name.trim()) return;
+      const unit = prompt('وحدة القياس:', '1 عبوة') || '1 عبوة';
+      state.recipes.push({ name: name.trim(), unit: unit.trim(), ingredients: [{ name: 'بودرة قهوة سريعة الذوبان', qty: 0.1, unit: 'كغ', waste: 2.0, cost: 35.0 }] });
+      state.selectedRecipeIdx = state.recipes.length - 1;
+      render();
+    }
+    function addIngredientModal() {
+      const rec = state.recipes[state.selectedRecipeIdx] || state.recipes[0];
+      const name = prompt('اسم المكون:');
+      if (!name || !name.trim()) return;
+      const qty = parseFloat(prompt('الكمية:', '0.1') || '0.1') || 0.1;
+      const unit = prompt('الوحدة:', 'كغ') || 'كغ';
+      const waste = parseFloat(prompt('نسبة الهدر %:', '2.0') || '2.0') || 0;
+      const cost = parseFloat(prompt('التكلفة:', '10.0') || '10.0') || 0;
+      rec.ingredients.push({ name: name.trim(), qty, unit, waste, cost });
+      render();
+    }
+    function editIngredientModal(idx) {
+      const rec = state.recipes[state.selectedRecipeIdx] || state.recipes[0];
+      const ing = rec.ingredients[idx];
+      if (!ing) return;
+      const name = prompt('اسم المكون:', ing.name);
+      if (name && name.trim()) ing.name = name.trim();
+      ing.qty = parseFloat(prompt('الكمية:', ing.qty) || ing.qty) || ing.qty;
+      ing.waste = parseFloat(prompt('نسبة الهدر %:', ing.waste) || ing.waste);
+      ing.cost = parseFloat(prompt('التكلفة:', ing.cost) || ing.cost);
+      render();
+    }
+    function deleteIngredient(idx) {
+      const rec = state.recipes[state.selectedRecipeIdx] || state.recipes[0];
+      if (rec.ingredients.length > 1) { rec.ingredients.splice(idx, 1); render(); }
+    }
+    function editLaborCostModal() {
+      const val = parseFloat(prompt('قيمة العمالة والمصاريف التشغيلية:', state.laborCost) || state.laborCost);
+      if (!isNaN(val) && val >= 0) { state.laborCost = val; render(); }
+    }
+    function createProductionOrder(orderId) {
+      const ord = state.orders.find(o => o.id === orderId);
+      if (!ord) return;
+      const code = 'URT-' + String(45 + state.prodOrders.length).padStart(5, '0');
+      state.prodOrders.unshift({ code, orderRef: ord.id, product: ord.product, qty: ord.qty, unitLabel: 'وحدة', delivery: ord.delivery, stage: 'in_progress' });
+      state.activeOrders = state.prodOrders.filter(p => p.stage !== 'completed').length;
+      state.tab = 's5';
+      render();
+    }
+    function setProdStep(idx) {
+      if (state.prodOrders[idx] && state.prodOrders[idx].stage !== 'completed') { state.prodOrders[idx].stage = 'in_progress'; render(); }
+    }
+    function completeProduction(idx) {
+      const po = state.prodOrders[idx];
+      if (!po || po.stage === 'completed') return;
+      po.stage = 'completed';
+      state.finishedUnits = Number(state.finishedUnits || 0) + Number(po.qty || 0);
+      state.activeOrders = state.prodOrders.filter(p => p.stage !== 'completed').length;
+      state.movements.unshift({ ref: po.code, type: 'دخول إنتاج جاهز', item: po.product, qty: `+${fmtNum(po.qty)} ${po.unitLabel || 'وحدة'}`, date: '2026-12-01' });
+      render();
+    }
+    function addStockModal() {
+      const names = state.rawStock.map((s, i) => `${i + 1}. ${s.name}`).join('\n');
+      const choice = parseInt(prompt('اختر رقم المادة الخام:\n' + names, '1') || '1', 10) - 1;
+      const item = state.rawStock[choice] || state.rawStock[0];
+      const addQty = parseFloat(prompt(`إضافة كمية إلى (${item.name}):`, '100') || '0');
+      if (addQty > 0) {
+        item.qty = Number(item.qty || 0) + addQty;
+        state.rawValue = Number(state.rawValue || 0) + addQty * 25;
+        state.movements.unshift({ ref: 'PUR-' + String(Math.floor(Math.random() * 900) + 100), type: 'استلام مواد خام', item: item.name, qty: `+${fmtNum(addQty)} ${item.unit}`, date: '2026-12-01' });
+        render();
+      }
+    }
+    function syncRetItemSelect() {
+      const sel = document.getElementById('retItemSelect');
+      const inp = document.getElementById('retItemCustom');
+      if (sel && inp) { inp.value = sel.value; state.retCustomItem = sel.value; }
+    }
+    function setRetType(t) { state.retType = t; state.retCustomItem = ''; render(); }
+    function setRetQuality(q) { state.retQuality = q; render(); }
+    function saveReturn() {
+      const customInp = document.getElementById('retItemCustom');
+      const selInp = document.getElementById('retItemSelect');
+      const product = ((customInp && customInp.value.trim()) || (selInp && selInp.value) || 'صنف مرتجع').trim();
+      const qty = Math.max(1, Number(document.getElementById('retQty')?.value || 1));
+      const date = (document.getElementById('retDate')?.value || '2026-12-01').trim();
+      const ref = (document.getElementById('retRef')?.value || '').trim();
+      const party = (document.getElementById('retParty')?.value || '').trim();
+      const reason = (document.getElementById('retReason')?.value || '').trim();
+      const id = 'RET-' + String(203 + state.returns.length);
+      state.returns.unshift({ id, type: state.retType, product, qty, date, quality: state.retQuality, ref, party, reason });
+      if (state.retQuality === 'good') {
+        if (state.retType === 'sales') state.finishedUnits = Number(state.finishedUnits || 0) + qty;
+        else { const rawItem = state.rawStock.find(s => s.name === product); if (rawItem) rawItem.qty = Number(rawItem.qty || 0) + qty; }
+      }
+      state.movements.unshift({ ref: id, type: state.retType === 'sales' ? 'مرتجع مبيعات' : 'مرتجع مشتريات', item: product, qty: (state.retQuality === 'good' ? '+' : '-') + fmtNum(qty), date });
+      state.retReason = '';
+      state.retCustomItem = '';
+      render();
+    }
+    function exportCSV() {
+      const rows = [['Code', 'Client', 'Product', 'Qty', 'UnitPrice', 'Currency', 'Destination', 'Country', 'Delivery'], ...state.orders.map(o => [o.id, o.client, o.product, o.qty, o.unitPrice, o.currency || 'TRY', o.destType || 'local', o.country || 'سوريا', o.delivery])];
+      const csv = '\uFEFF' + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'altovia-production-report.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+    function installPWA() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(() => { deferredPrompt = null; render(); });
+    }
+    function resetAll() { localStorage.removeItem(STORAGE_KEY); state = structuredClone(defaultData); render(); }
+    render();
+  </script>
+</body>
+</html>
+
+  
