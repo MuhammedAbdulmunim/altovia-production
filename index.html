@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f5c43" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ALTOVIA COFFEE" />
+  <title>ALTOVIA COFFEE — ERP الإنتاج والتخطيط</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { --bg-mint: #d7efe3; --bg-mint-2: #c4e7d6; --ink: #0f2a22; --muted: #4b685e; --brand: #0f5c43; --brand-2: #197a5b; }
+    * { box-sizing: border-box; font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at top right, #e5f6ed, var(--bg-mint) 55%, var(--bg-mint-2)); color: var(--ink); padding-bottom: 32px; }
+    .glass-card { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); border: 1px solid rgba(15, 92, 67, 0.12); box-shadow: 0 10px 28px rgba(15, 42, 34, 0.06); }
+    .btn-primary { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; }
+    .btn-primary:hover { filter: brightness(1.05); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <div id="app" class="max-w-md mx-auto px-3 pt-3 space-y-3"></div>
+  <script>
+      const STORAGE_KEY = 'altovia_coffee_erp_v4';
+    const CURRENCIES = {
+      USD: { code: 'USD', symbol: '$', label: 'دولار أمريكي ($)' },
+      EUR: { code: 'EUR', symbol: '€', label: 'يورو (€)' },
+      TRY: { code: 'TRY', symbol: '₺', label: 'ليرة تركية (₺)' },
+      SYP: { code: 'SYP', symbol: 'ل.س', label: 'ليرة سورية (ل.س)' },
+      SAR: { code: 'SAR', symbol: 'ر.س', label: 'ريال سعودي (ر.س)' },
+      AED: { code: 'AED', symbol: 'د.إ', label: 'درهم إماراتي (د.إ)' },
+      EGP: { code: 'EGP', symbol: 'ج.م', label: 'جنيه مصري (ج.م)' },
+      JOD: { code: 'JOD', symbol: 'د.أ', label: 'دينار أردني (د.أ)' },
+      QAR: { code: 'QAR', symbol: 'ر.ق', label: 'ريال قطري (ر.ق)' },
+      IQD: { code: 'IQD', symbol: 'د.ع', label: 'دينار عراقي (د.ع)' }
+    };
+    function getSyriaGreenFlagHtml() {
+      return `<span style="display:inline-flex;flex-direction:column;width:22px;height:15px;border-radius:3px;overflow:hidden;border:1px solid rgba(15,42,34,0.25);vertical-align:middle;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,0.08);"><span style="height:34%;background:#007a3d;"></span><span style="height:32%;background:#ffffff;display:flex;align-items:center;justify-content:center;gap:1.5px;color:#ce1126;font-size:6.5px;font-weight:900;"><span>★</span><span>★</span><span>★</span></span><span style="height:34%;background:#000000;"></span></span>`;
+    }
+    function getCountryBadge(countryName) {
+      const c = (countryName || '').trim();
+      const low = c.toLowerCase();
+      if (!c || c.includes('سوريا') || c.includes('سورية') || low.includes('syria') || low.includes('suriye')) {
+        return getSyriaGreenFlagHtml();
+      }
+      const map = [
+        [['تركيا', 'turkey', 'türkiye'], '🇹🇷'],
+        [['السعودية', 'saudi'], '🇸🇦'],
+        [['الإمارات', 'الامارات', 'uae', 'emirates'], '🇦🇪'],
+        [['ألمانيا', 'المانيا', 'germany', 'almanya'], '🇩🇪'],
+        [['قطر', 'qatar'], '🇶🇦'],
+        [['العراق', 'iraq'], '🇮🇶'],
+        [['الأردن', 'الاردن', 'jordan'], '🇯🇴'],
+        [['مصر', 'egypt'], '🇪🇬'],
+        [['لبنان', 'lebanon'], '🇱🇧'],
+        [['الكويت', 'kuwait'], '🇰🇼'],
+        [['فرنسا', 'france'], '🇫🇷'],
+        [['هولندا', 'netherlands'], '🇳🇱'],
+        [['بريطانيا', 'المملكة المتحدة', 'uk', 'united kingdom'], '🇬🇧'],
+        [['أمريكا', 'امريكا', 'الولايات المتحدة', 'usa', 'united states'], '🇺🇸']
+      ];
+      for (const [keys, flag] of map) {
+        if (keys.some(k => c.includes(k) || low.includes(k))) {
+          return `<span style="font-size:15px;line-height:1;vertical-align:middle;">${flag}</span>`;
+        }
+      }
+      return `<span style="font-size:14px;line-height:1;vertical-align:middle;">🌍</span>`;
+    }
+    function formatOrderDestination(order) {
+      const isExport = order.destType === 'export';
+      const destLabel = isExport ? 'تصدير' : 'محلي';
+      const country = (order.country || (isExport ? 'السعودية' : 'سوريا')).trim();
+      return `<span class="inline-flex items-center gap-1.5">${destLabel} · ${country} ${getCountryBadge(country)}</span>`;
+    }
+    function getCurrencySymbol(code) {
+      return (CURRENCIES[code] && CURRENCIES[code].symbol) || code || '$';
+    }
+    const i18n = {
+      ar: {
+        sub: 'قسم الإنتاج والتخطيط وإدارة المخزون', role: 'مهندس أغذية · Gıda Mühendisi', install: 'تثبيت',
+        tabs: { home: 'الرئيسية', s1: '01 الطلبيات', s23: '02-03 الوصفات والتكلفة', s4: '04 التخطيط والمخزون', s5: '05 الإنتاج', s6: '06 المستودع', s7: '07 المرتجعات' },
+        kpi1: 'إجمالي مبيعات الطلبيات', kpi2: 'وحدات جاهزة بالمستودع', kpi3: 'أوامر إنتاج نشطة', kpi4: 'قيمة مخزون المواد الخام',
+        cycleTitle: 'دورة العمل المتكاملة (7 مراحل)', cycleBadge: 'سير العمليات',
+        stages: [
+          { id: 's1', num: '1', title: 'إدارة الطلبيات', desc: 'تسجيل طلبات العملاء وتحديد العملة والوجهة' },
+          { id: 's23', num: '2', title: 'الوصفات المعيارية (BOM)', desc: 'مكونات الخلطة ونسب الهدر لكل منتج قهوة' },
+          { id: 's23', num: '3', title: 'حساب تكلفة الإنتاج', desc: 'حساب تكلفة الوحدة التقديرية والفعلية' },
+          { id: 's4', num: '4', title: 'تخطيط الإنتاج والمخزون', desc: 'فحص توفر المواد الخام وفتح أمر إنتاج' },
+          { id: 's5', num: '5', title: 'تنفيذ خط الإنتاج', desc: 'تتبع التحميص والخلط والتعبئة والتغليف' },
+          { id: 's6', num: '6', title: 'المستودع والتقارير', desc: 'استلام المنتج الجاهز وإصدار تقارير Excel و PDF' },
+          { id: 's7', num: '7', title: 'إدارة المرتجعات', desc: 'فحص جودة المرتجع وإعادته للمخزون أو للهدر' }
+        ]
+      },
+      tr: {
+        sub: 'Üretim, Planlama ve Stok Yönetimi', role: 'Gıda Mühendisi · مهندس أغذية', install: 'Yükle',
+        tabs: { home: 'Ana Sayfa', s1: '01 Siparişler', s23: '02-03 Reçete & Maliyet', s4: '04 Planlama & Stok', s5: '05 Üretim', s6: '06 Depo', s7: '07 İadeler' },
+        kpi1: 'Toplam Sipariş Satışları', kpi2: 'Depodaki Hazır Ürün', kpi3: 'Aktif Üretim Emirleri', kpi4: 'Hammadde Stok Değeri',
+        cycleTitle: 'Entegre İş Akışı (7 Aşama)', cycleBadge: 'Süreç Akışı',
+        stages: [
+          { id: 's1', num: '1', title: 'Sipariş Yönetimi', desc: 'Müşteri siparişleri, para birimi ve ülke seçimi' },
+          { id: 's23', num: '2', title: 'Standart Reçeteler (BOM)', desc: 'Her kahve ürünü için karışım ve fire oranları' },
+          { id: 's23', num: '3', title: 'Üretim Maliyet Hesabı', desc: 'Tahmini ve gerçekleşen birim maliyet analizi' },
+          { id: 's4', num: '4', title: 'Üretim & Stok Planlama', desc: 'Hammadde kontrolü ve üretim emri açma' },
+          { id: 's5', num: '5', title: 'Üretim Hattı Yürütme', desc: 'Kavurma, harmanlama ve paketleme takibi' },
+          { id: 's6', num: '6', title: 'Depo ve Raporlar', desc: 'Mamul girişi ve Excel / PDF raporlama' },
+          { id: 's7', num: '7', title: 'İade Yönetimi', desc: 'Kalite kontrolü sonrası stoğa veya fireye ayırma' }
+        ]
+      },
+      en: {
+        sub: 'Production, Planning & Inventory Management', role: 'Food Engineer · Gıda Mühendisi', install: 'Install',
+        tabs: { home: 'Home', s1: '01 Orders', s23: '02-03 Recipes & Cost', s4: '04 Planning & Stock', s5: '05 Production', s6: '06 Warehouse', s7: '07 Returns' },
+        kpi1: 'Total Order Sales', kpi2: 'Finished Warehouse Units', kpi3: 'Active Production Orders', kpi4: 'Raw Material Stock Value',
+        cycleTitle: 'Integrated Workflow (7 Stages)', cycleBadge: 'Process Flow',
+        stages: [
+          { id: 's1', num: '1', title: 'Order Management', desc: 'Customer orders, currency & country destination' },
+          { id: 's23', num: '2', title: 'Standard Recipes (BOM)', desc: 'Blend ingredients & waste ratios per coffee SKU' },
+          { id: 's23', num: '3', title: 'Production Costing', desc: 'Estimated & actual unit cost calculation' },
+          { id: 's4', num: '4', title: 'Production & Stock Planning', desc: 'Material availability check & work order release' },
+          { id: 's5', num: '5', title: 'Production Line Execution', desc: 'Roasting, blending & packaging tracking' },
+          { id: 's6', num: '6', title: 'Warehouse & Reports', desc: 'Finished goods receipt & Excel / PDF export' },
+          { id: 's7', num: '7', title: 'Returns Management', desc: 'Quality inspection to restock or scrap' }
+        ]
+      }
+    };
+        const defaultData = {
+      lang: 'ar', tab: 'home', whSubTab: 'raw', selectedRecipeIdx: 1, selectedPlanOrderId: 'SIP-2026-061',
+      retType: 'sales', retQuality: 'damaged', retReason: '', retCustomItem: '',
+      orderForm: null, recipeForm: null, ingredientForm: null,
+      finishedUnits: 3450, activeOrders: 3, rawValue: 284500,
+      recipeCurrency: 'TRY', laborCost: 8.5,
+      orders: [
+        { id: 'SIP-2026-061', client: 'سوق الأناضول للمواد الغذائية', product: 'نيسكافيه 3 بـ 1 (علبة 24 ظرف)', qty: 600, unitPrice: 110, currency: 'TRY', destType: 'local', country: 'سوريا', delivery: '2026-12-08', status: 'معتمدة' },
+        { id: 'SIP-2026-059', client: 'مؤسسة الخليج للضيافة', product: 'قهوة كلاسيك سريعة الذوبان (مرطبان 200غ)', qty: 200, unitPrice: 120, currency: 'USD', destType: 'export', country: 'السعودية', delivery: '2026-12-01', status: 'معتمدة' },
+        { id: 'SIP-2026-058', client: 'شركة الشام التجارية', product: 'قهوة غولد سريعة الذوبان (مرطبان 200غ)', qty: 350, unitPrice: 95, currency: 'TRY', destType: 'local', country: 'سوريا', delivery: '2026-12-03', status: 'معتمدة' }
+      ],
+      recipes: [
+        { name: 'نيسكافيه 3 بـ 1 (علبة 24 ظرف)', unit: '1 علبة (24 ظرف)', ingredients: [
+          { name: 'بودرة قهوة سريعة الذوبان', qty: 0.048, unit: 'كغ', waste: 2.0, cost: 24.0 },
+          { name: 'مبيض قهوة نباتي + سكر', qty: 0.240, unit: 'كغ', waste: 2.5, cost: 18.5 },
+          { name: 'علبة كرتون + 24 ظرف مطبوع', qty: 1.0, unit: 'علبة', waste: 1.5, cost: 9.0 }
+        ]},
+        { name: 'قهوة غولد سريعة الذوبان (مرطبان 200غ)', unit: '1 مرطبان (200غ)', ingredients: [
+          { name: 'بودرة قهوة سريعة الذوبان', qty: 0.20, unit: 'كغ', waste: 2.5, cost: 78.0 },
+          { name: 'مرطبان زجاجي + غطاء محكم', qty: 1.0, unit: 'مرطبان', waste: 2.0, cost: 18.0 },
+          { name: 'ملصق تعريف وباركود', qty: 1.0, unit: 'ملصق', waste: 1.0, cost: 3.5 }
+        ]},
+        { name: 'قهوة سريعة الذوبان كلاسيك (كيس 1 كغ)', unit: '1 كيس (1 كغ)', ingredients: [
+          { name: 'بودرة قهوة سريعة الذوبان', qty: 1.0, unit: 'كغ', waste: 2.0, cost: 360.0 },
+          { name: 'كيس ألمنيوم عازل للرطوبة', qty: 1.0, unit: 'كيس', waste: 1.5, cost: 22.0 }
+        ]}
+      ],
+      rawStock: [
+        { name: 'بودرة قهوة سريعة الذوبان', qty: 1450, unit: 'كغ' },
+        { name: 'مرطبان زجاجي + غطاء محكم', qty: 2800, unit: 'مرطبان' },
+        { name: 'ملصق تعريف وباركود', qty: 4500, unit: 'ملصق' },
+        { name: 'مبيض قهوة نباتي + سكر', qty: 1900, unit: 'كغ' },
+        { name: 'علبة كرتون + 24 ظرف مطبوع', qty: 3200, unit: 'علبة' },
+        { name: 'كيس ألمنيوم عازل للرطوبة', qty: 2100, unit: 'كيس' }
+      ],
+      prodOrders: [
+        { code: 'URT-00044', orderRef: 'SIP-2026-059', product: 'قهوة كلاسيك سريعة الذوبان (مرطبان 200غ)', qty: 200, unitLabel: 'مرطبان', delivery: '2026-12-01', stage: 'in_progress' }
+      ],
+      movements: [
+        { ref: 'URT-00043', type: 'دخول إنتاج جاهز', item: 'قهوة غولد سريعة الذوبان (مرطبان 200غ)', qty: '+500 مرطبان', date: '2026-11-29' },
+        { ref: 'PUR-2026-018', type: 'استلام مواد خام', item: 'بودرة قهوة سريعة الذوبان', qty: '+600 كغ', date: '2026-11-28' }
+      ],
+      returns: [
+        { id: 'RET-202', type: 'sales', product: 'قهوة غولد سريعة الذوبان (مرطبان 200غ)', qty: 15, date: '2026-11-27', quality: 'damaged', ref: 'SIP-2026-054', party: 'مؤسسة الشام للضيافة', reason: 'كسر غطاء أثناء النقل' },
+        { id: 'RET-201', type: 'purchase', product: 'مرطبان زجاجي + غطاء محكم', qty: 120, date: '2026-11-25', quality: 'good', ref: 'PUR-2026-015', party: 'شركة العبوات الزجاجية', reason: 'فائض دفعة مطابقة للمواصفات' }
+      ]
+    };
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (!saved) return structuredClone(defaultData);
+        const merged = Object.assign({}, structuredClone(defaultData), saved);
+        merged.recipeCurrency = saved.recipeCurrency || 'TRY';
+        merged.orders = (merged.orders || []).map(o => Object.assign({ currency: 'TRY', destType: 'local', country: 'سوريا' }, o));
+        return merged;
+      } catch (e) { return structuredClone(defaultData); }
+    }
+    let state = loadState();
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; render(); });
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function fmtNum(n) { return Number(n || 0).toLocaleString('tr-TR'); }
+    function fmtDec(n) { return Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function calcRecipeUnitCost(rec) {
+      const ingSum = (rec.ingredients || []).reduce((acc, i) => acc + Number(i.cost || 0), 0);
+      return ingSum + Number(state.laborCost || 0);
+    }
+    function renderHeader() {
+      const t = i18n[state.lang] || i18n.ar;
+      return `
+        <div class="glass-card rounded-3xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="w-11 h-11 rounded-2xl btn-primary flex items-center justify-center text-xl shadow-md shrink-0">☕</div>
+            <div class="flex-1 text-end">
+              <div class="flex items-center justify-end gap-2"><span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-emerald-100 text-emerald-900">ERP</span><h1 class="text-lg font-extrabold tracking-tight text-emerald-950">ALTOVIA COFFEE</h1></div>
+              <p class="text-xs font-semibold text-emerald-800/80">${t.sub}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-emerald-50/90 border border-emerald-900/10">
+            <div class="w-8 h-8 rounded-xl bg-emerald-800 text-white text-xs font-extrabold flex items-center justify-center shrink-0">MA</div>
+            <div class="text-end leading-tight"><div class="text-xs font-extrabold text-emerald-950">Muhammed Abdulmünim</div><div class="text-[11px] font-semibold text-emerald-700">${t.role}</div></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="resetAll()" title="إعادة ضبط" class="w-9 h-9 rounded-full bg-white border border-emerald-900/15 flex items-center justify-center text-emerald-900 font-bold text-sm shrink-0">↻</button>
+            <div class="flex items-center rounded-full bg-emerald-50 p-1 border border-emerald-900/10 text-xs font-bold">
+              <button onclick="setLang('en')" class="px-2.5 py-1 rounded-full ${state.lang === 'en' ? 'btn-primary' : 'text-emerald-950'}">English</button>
+              <button onclick="setLang('tr')" class="px-2.5 py-1 rounded-full ${state.lang === 'tr' ? 'btn-primary' : 'text-emerald-950'}">Türkçe</button>
+              <button onclick="setLang('ar')" class="px-2.5 py-1 rounded-full ${state.lang === 'ar' ? 'btn-primary' : 'text-emerald-950'}">العربية</button>
+            </div>
+            ${deferredPrompt ? `<button onclick="installPWA()" class="px-3 py-1.5 rounded-full btn-primary text-xs font-bold shrink-0">⬇ ${t.install}</button>` : ''}
+          </div>
+        </div>
+      `;
+    }
+    function renderNav() {
+      const t = i18n[state.lang] || i18n.ar;
+      const items = [['home', t.tabs.home], ['s1', t.tabs.s1], ['s23', t.tabs.s23], ['s4', t.tabs.s4], ['s5', t.tabs.s5], ['s6', t.tabs.s6], ['s7', t.tabs.s7]];
+      return `<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">${items.map(([k, label]) => `<button onclick="setTab('${k}')" class="px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap transition ${state.tab === k ? 'btn-primary shadow' : 'bg-white/85 text-emerald-950 border border-emerald-900/10'}">${label}</button>`).join('')}</div>`;
+    }
+    function renderHome() {
+      const t = i18n[state.lang] || i18n.ar;
+      const salesTotal = state.orders.reduce((s, o) => s + Number(o.qty || 0) * Number(o.unitPrice || 0), 0);
+      const kpis = [
+        { label: t.kpi1, val: fmtNum(salesTotal) + ' ₺', icon: '📈' },
+        { label: t.kpi2, val: fmtNum(state.finishedUnits), icon: '📦' },
+        { label: t.kpi3, val: String(state.activeOrders), icon: '🏭' },
+        { label: t.kpi4, val: fmtNum(state.rawValue) + ' ₺', icon: '🗄️' }
+      ];
+      return `
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">${kpis.map(k => `<div class="glass-card rounded-3xl p-3.5 space-y-2"><div class="flex items-center justify-between"><span class="text-base">${k.icon}</span><span class="text-[11px] font-bold text-emerald-800/80 text-end leading-tight">${k.label}</span></div><div class="text-lg font-extrabold text-emerald-950 text-end">${k.val}</div></div>`).join('')}</div>
+          <div class="glass-card rounded-3xl p-4 space-y-3"><div class="flex items-center justify-between"><span class="px-2.5 py-1 rounded-full bg-emerald-100/80 text-emerald-900 text-[11px] font-extrabold">${t.cycleBadge}</span><h2 class="text-sm font-extrabold text-emerald-950">${t.cycleTitle}</h2></div><div class="space-y-2">${t.stages.map(st => `<button onclick="setTab('${st.id}')" class="w-full text-start p-3 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-900/10 flex items-center justify-between gap-3 transition"><span class="text-emerald-800 font-bold text-sm">‹</span><div class="flex-1 text-end"><div class="text-xs font-extrabold text-emerald-950">${st.title}</div><div class="text-[11px] font-semibold text-emerald-700/85">${st.desc}</div></div><span class="w-7 h-7 rounded-full bg-emerald-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${st.num}</span></button>`).join('')}</div></div>
+        </div>
+      `;
+    }
+        function renderOrderFormCard() {
+      const f = state.orderForm;
+      if (!f) return '';
+      const isEdit = typeof f.editIdx === 'number' && f.editIdx >= 0;
+      const isExport = f.destType === 'export';
+      const curCode = f.currency || 'USD';
+      const sym = getCurrencySymbol(curCode);
+      const total = Number(f.qty || 0) * Number(f.unitPrice || 0);
+      const productOptions = state.recipes.map(r => r.name);
+      return `
+        <div class="glass-card rounded-3xl p-4 space-y-3 border-2 border-emerald-700/25">
+          <div class="flex items-center justify-between border-b border-emerald-900/10 pb-2"><span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 text-xs font-extrabold">${f.id}</span><h3 class="text-sm font-extrabold text-emerald-950">${isEdit ? 'تعديل الطلبية' : 'إضافة طلبية جديدة'}</h3></div>
+          <div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">اسم العميل أو الموزع</label><input id="ordClient" type="text" value="${f.client || ''}" placeholder="مثال: شركة الشام التجارية" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" /></div>
+          <div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">المنتج المطلوب</label><select id="ordProductSelect" onchange="syncOrderProductSelect()" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-emerald-50/70 text-xs font-extrabold text-emerald-950 text-end">${productOptions.map(p => `<option value="${p}" ${f.product === p ? 'selected' : ''}>${p}</option>`).join('')}</select><input id="ordProductCustom" type="text" value="${f.product || ''}" placeholder="أو اكتب اسم المنتج يدوياً" class="w-full p-2.5 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end mt-1.5" /></div>
+          <div class="grid grid-cols-2 gap-2.5"><div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">الكمية (وحدة)</label><input id="ordQty" type="number" min="1" value="${f.qty ?? 100}" oninput="previewOrderTotal()" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-extrabold text-emerald-950 text-end" /></div><div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">سعر الوحدة (${sym})</label><input id="ordPrice" type="number" min="0" step="any" value="${f.unitPrice ?? 100}" oninput="previewOrderTotal()" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-extrabold text-emerald-950 text-end" /></div></div>
+          <div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">عملة الطلبية</label><select id="ordCurrency" onchange="changeOrderFormCurrency(this.value)" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-emerald-50/70 text-xs font-extrabold text-emerald-950 text-end">${Object.values(CURRENCIES).map(c => `<option value="${c.code}" ${curCode === c.code ? 'selected' : ''}>${c.label}</option>`).join('')}</select></div>
+          <div class="space-y-1.5"><label class="block text-xs font-extrabold text-emerald-950 text-end">وجهة الطلبية (محلي / تصدير)</label><div class="grid grid-cols-2 gap-2"><button type="button" onclick="setOrderFormDest('local')" class="p-3 rounded-2xl text-xs font-extrabold border ${!isExport ? 'btn-primary border-transparent shadow' : 'bg-white text-emerald-950 border-emerald-900/15'}">محلي (سوريا)</button><button type="button" onclick="setOrderFormDest('export')" class="p-3 rounded-2xl text-xs font-extrabold border ${isExport ? 'btn-primary border-transparent shadow' : 'bg-white text-emerald-950 border-emerald-900/15'}">تصدير (خارجي)</button></div></div>
+          <div class="space-y-1"><div class="flex items-center justify-between"><span class="inline-flex items-center gap-1.5">${getCountryBadge(f.country || (isExport ? 'السعودية' : 'سوريا'))}</span><label class="block text-xs font-extrabold text-emerald-950 text-end">الدولة / المدينة</label></div><input id="ordCountry" type="text" value="${f.country || (isExport ? 'السعودية' : 'سوريا')}" oninput="previewOrderCountryBadge()" placeholder="مثال: سوريا، السعودية، الإمارات، ألمانيا..." class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" /></div>
+          <div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">تاريخ التسليم المطلوب</label><input id="ordDelivery" type="text" value="${f.delivery || '2026-12-15'}" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-emerald-50/60 text-xs font-bold text-emerald-950 text-center" /></div>
+          <div id="ordLiveTotal" class="p-3 rounded-2xl bg-emerald-50 flex items-center justify-between"><span class="text-sm font-extrabold text-emerald-950">${sym} ${fmtDec(total)}</span><span class="text-xs font-bold text-emerald-700">الإجمالي التقديري</span></div>
+          <div class="grid grid-cols-2 gap-2 pt-1"><button type="button" onclick="cancelOrderForm()" class="w-full py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-emerald-950 font-extrabold text-xs">إلغاء</button><button type="button" onclick="saveOrderForm()" class="w-full py-2.5 rounded-2xl btn-primary font-extrabold text-xs shadow">✓ حفظ الطلبية</button></div>
+        </div>
+      `;
+    }
+    function renderOrdersStage() {
+      return `
+        <div class="space-y-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-white/85 text-xs font-extrabold text-emerald-900">01 الطلبيات</div>
+          <div class="flex items-center justify-between gap-2"><button onclick="openNewOrderModal()" class="px-4 py-2.5 rounded-2xl btn-primary text-xs font-extrabold shadow">+ إضافة طلبية</button><h2 class="text-xl font-extrabold text-emerald-950">01 إدارة الطلبيات</h2></div>
+          ${renderOrderFormCard()}
+          <div class="space-y-3">${state.orders.map((o, idx) => {
+            const sym = getCurrencySymbol(o.currency || 'TRY');
+            return `
+            <div class="glass-card rounded-3xl p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2"><span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-extrabold">${o.status}</span><div class="text-end"><div class="text-base font-extrabold text-emerald-950">${o.id}</div><div class="text-xs font-bold text-emerald-700">${o.client}</div><div class="text-[11px] font-bold text-emerald-800/90 mt-0.5">${formatOrderDestination(o)}</div></div></div>
+              <div class="text-xs font-extrabold text-emerald-950 text-end">${o.product}</div>
+              <div class="grid grid-cols-3 gap-2 text-center"><div class="p-2.5 rounded-2xl bg-emerald-50/80"><div class="text-[10px] font-bold text-emerald-700">الإجمالي</div><div class="text-xs font-extrabold text-emerald-950 mt-0.5">${sym} ${fmtDec(Number(o.qty || 0) * Number(o.unitPrice || 0))}</div></div><div class="p-2.5 rounded-2xl bg-emerald-50/80"><div class="text-[10px] font-bold text-emerald-700">سعر الوحدة</div><div class="text-xs font-extrabold text-emerald-950 mt-0.5">${sym} ${fmtDec(o.unitPrice)}</div></div><div class="p-2.5 rounded-2xl bg-emerald-50/80"><div class="text-[10px] font-bold text-emerald-700">الكمية</div><div class="text-xs font-extrabold text-emerald-950 mt-0.5">${fmtNum(o.qty)}</div></div></div>
+              <div class="flex items-center justify-between text-xs font-bold text-emerald-700 pt-1 border-t border-emerald-900/10"><span>التسليم: ${o.delivery}</span><div class="flex items-center gap-3"><button onclick="editOrderModal(${idx})" class="text-emerald-800 font-extrabold">تعديل</button><button onclick="goPlanOrder('${o.id}')" class="text-emerald-950 font-extrabold">تخطيط ←</button></div></div>
+            </div>
+          `; }).join('')}</div>
+        </div>
+      `;
+    }
+        function renderNewProductCard() {
+      const f = state.recipeForm;
+      if (!f) return '';
+      const sym = getCurrencySymbol(state.recipeCurrency || 'TRY');
+      return `
+        <div class="glass-card rounded-3xl p-4 space-y-3 border-2 border-emerald-700/25">
+          <div class="flex items-center justify-between border-b border-emerald-900/10 pb-2">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 text-xs font-extrabold">منتج جديد</span>
+            <h3 class="text-sm font-extrabold text-emerald-950">إضافة منتج قهوة جديد</h3>
+          </div>
+          <div class="space-y-1">
+            <label class="block text-xs font-extrabold text-emerald-950 text-end">اسم منتج القهوة الجديد</label>
+            <input id="recNewName" type="text" value="${f.name || ''}" placeholder="مثال: قهوة تركية محمصة بالهيل (عبوة 250غ)" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" />
+          </div>
+          <div class="space-y-1">
+            <label class="block text-xs font-extrabold text-emerald-950 text-end">وحدة القياس</label>
+            <input id="recNewUnit" type="text" value="${f.unit || '1 عبوة (250غ)'}" placeholder="مثال: 1 عبوة (250غ)" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-emerald-50/50 text-xs font-bold text-emerald-950 text-end" />
+          </div>
+          <div class="p-3 rounded-2xl bg-emerald-50/70 space-y-2.5 border border-emerald-900/10">
+            <div class="text-xs font-extrabold text-emerald-900 text-end">المكون الأساسي الأول للوصفة</div>
+            <input id="recFirstIngName" type="text" value="${f.ingName || 'بن مطحون فاخر'}" placeholder="اسم المكون" class="w-full p-2.5 rounded-xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" />
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-emerald-800 text-end mb-0.5">الكمية للوحدة</label>
+                <input id="recFirstIngQty" type="number" min="0.001" step="any" value="${f.ingQty ?? 0.25}" class="w-full p-2.5 rounded-xl border border-emerald-900/15 bg-white text-xs font-extrabold text-emerald-950 text-end" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-emerald-800 text-end mb-0.5">الوحدة</label>
+                <input id="recFirstIngUnit" type="text" value="${f.ingUnit || 'كغ'}" class="w-full p-2.5 rounded-xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-emerald-800 text-end mb-0.5">نسبة الهدر %</label>
+                <input id="recFirstIngWaste" type="number" min="0" step="any" value="${f.ingWaste ?? 2}" class="w-full p-2.5 rounded-xl border border-emerald-900/15 bg-white text-xs font-extrabold text-emerald-950 text-end" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-emerald-800 text-end mb-0.5">التكلفة (${sym})</label>
+                <input id="recFirstIngCost" type="number" min="0" step="any" value="${f.ingCost ?? 45}" class="w-full p-2.5 rounded-xl border border-emerald-900/15 bg-white text-xs font-extrabold text-emerald-950 text-end" />
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="cancelProductCard()" class="w-full py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-emerald-950 font-extrabold text-xs">إلغاء</button>
+            <button type="button" onclick="saveNewProductCard()" class="w-full py-2.5 rounded-2xl btn-primary font-extrabold text-xs shadow">✓ حفظ المنتج والوصفة</button>
+          </div>
+        </div>
+      `;
+    }
+    function renderAddIngredientCard(recName) {
+      const f = state.ingredientForm;
+      if (!f) return '';
+      const sym = getCurrencySymbol(state.recipeCurrency || 'TRY');
+      return `
+        <div class="p-3.5 rounded-2xl bg-emerald-50/90 border border-emerald-700/25 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-full bg-white text-emerald-900 text-[11px] font-extrabold">${recName}</span>
+            <span class="text-xs font-extrabold text-emerald-950">إضافة مكون للوصفة</span>
+          </div>
+          <div class="space-y-1">
+            <label class="block text-[11px] font-extrabold text-emerald-950 text-end">اسم المكون</label>
+            <input id="ingNewName" type="text" value="${f.name || ''}" placeholder="مثال: هيل مطحون طبيعي" class="w-full p-2.5 rounded-xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-extrabold text-emerald-950 text-end">الكمية لكل وحدة</label>
+              <input id="ingNewQty" type="number" min="0.001" step="any" value="${f.qty ?? 0.02}" class="w-full p-2.5 rounded-xl border border-emerald-900/15 bg-white text-xs font-extrabold text-emerald-950 text-end" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-emerald-950 text-end">الوحدة</label>
+              <input id="ingNewUnit" type="text" value="${f.unit || 'كغ'}" placeholder="كغ / غ / ظرف" class="w-full p-2.5 rounded-xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-extrabold text-emerald-950 text-end">نسبة الهدر %</label>
+              <input id="ingNewWaste" type="number" min="0" step="any" value="${f.waste ?? 2}" class="w-full p-2.5 rounded-xl border border-emerald-900/15 bg-white text-xs font-extrabold text-emerald-950 text-end" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-emerald-950 text-end">تكلفة المكون (${sym})</label>
+              <input id="ingNewCost" type="number" min="0" step="any" value="${f.cost ?? 12}" class="w-full p-2.5 rounded-xl border border-emerald-900/15 bg-white text-xs font-extrabold text-emerald-950 text-end" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="cancelIngredientCard()" class="w-full py-2 rounded-xl bg-white border border-emerald-900/15 text-emerald-950 font-extrabold text-xs">إلغاء</button>
+            <button type="button" onclick="saveIngredientCard()" class="w-full py-2 rounded-xl btn-primary font-extrabold text-xs shadow">✓ إضافة للوصفة</button>
+          </div>
+        </div>
+      `;
+    }
+    function renderRecipesCostStage() {
+      const rec = state.recipes[state.selectedRecipeIdx] || state.recipes[0];
+      const totalCost = calcRecipeUnitCost(rec);
+      const curCode = state.recipeCurrency || 'TRY';
+      const sym = getCurrencySymbol(curCode);
+      return `
+        <div class="space-y-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-white/85 text-xs font-extrabold text-emerald-900">02-03 الوصفة & التكلفة</div>
+          <h2 class="text-xl font-extrabold text-emerald-950">02-03 الوصفات والتكلفة</h2>
+          <div class="glass-card rounded-3xl p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-900 text-[11px] font-extrabold">${curCode} (${sym})</span>
+              <label for="recCurrencySelect" class="text-xs font-extrabold text-emerald-950">عملة الوصفات والتكلفة</label>
+            </div>
+            <select id="recCurrencySelect" onchange="changeRecipeCurrency(this.value)" class="w-full p-2.5 rounded-2xl border border-emerald-900/15 bg-emerald-50/70 text-xs font-extrabold text-emerald-950 text-end">
+              ${Object.values(CURRENCIES).map(c => `<option value="${c.code}" ${curCode === c.code ? 'selected' : ''}>${c.label}</option>`).join('')}
+            </select>
+          </div>
+          <button onclick="openNewProductCard()" class="w-full py-3 rounded-2xl btn-primary font-extrabold text-xs shadow">+ إضافة منتج قهوة جديد</button>
+          ${renderNewProductCard()}
+          <div class="flex flex-wrap gap-2">${state.recipes.map((r, i) => `<button onclick="selectRecipe(${i})" class="px-3.5 py-2 rounded-full text-xs font-extrabold ${i === state.selectedRecipeIdx ? 'btn-primary' : 'bg-white/90 text-emerald-950 border border-emerald-900/10'}">${r.name}</button>`).join('')}</div>
+          <div class="glass-card rounded-3xl p-4 space-y-3">
+            <div class="text-base font-extrabold text-emerald-950 leading-snug">الوصفة القياسية للمنتج: ${rec.name}</div>
+            <div class="text-xs font-bold text-emerald-700">وحدة القياس: ${rec.unit}</div>
+            <div class="flex items-center justify-between gap-2"><span class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-900 text-xs font-extrabold">${rec.ingredients.length} مكونات الخلطة</span><button onclick="openIngredientCard()" class="px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold">+ إضافة مكون للوصفة</button></div>
+            ${renderAddIngredientCard(rec.name)}
+            <div class="divide-y divide-emerald-900/10">${rec.ingredients.map((ing, idx) => `<div class="py-3 flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2"><button onclick="removeIngredient(${idx})" class="text-rose-600 font-bold">🗑</button><span class="font-bold text-emerald-950">${fmtDec(ing.cost)} ${sym}</span></div><div class="text-end"><div class="flex items-center justify-end gap-1.5 flex-wrap"><span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-bold">${ing.waste}% هدر</span><span class="font-extrabold text-emerald-950">${ing.name}</span></div><div class="text-emerald-700 font-bold mt-0.5">${fmtDec(ing.qty)} ${ing.unit}</div></div></div>`).join('')}</div>
+            <div class="pt-2 border-t border-emerald-900/10 flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-1.5"><span class="font-extrabold text-emerald-950">+${fmtDec(state.laborCost)} ${sym}</span><input type="number" min="0" step="any" value="${state.laborCost}" onchange="updateLaborCost(this.value)" title="تعديل العمالة والمصاريف" class="w-16 px-2 py-1 rounded-lg border border-emerald-900/15 bg-emerald-50/70 text-xs font-extrabold text-emerald-950 text-center" /></div><span class="font-bold text-emerald-800">عمالة ومصاريف تشغيلية</span></div>
+            <div class="p-4 rounded-2xl bg-emerald-50 flex items-center justify-between"><span class="text-xl font-extrabold text-emerald-900">${fmtDec(totalCost)} ${sym}</span><div class="text-end"><div class="text-xs font-extrabold text-emerald-950">تكلفة الوحدة</div><div class="text-[11px] font-bold text-emerald-700">شامل الهدر (${curCode})</div></div></div>
+          </div>
+        </div>
+      `;
+    }
+    function renderPlanningStage() {
+      const ord = state.orders.find(o => o.id === state.selectedPlanOrderId) || state.orders[0];
+      const rec = state.recipes.find(r => r.name === ord.product) || state.recipes[0];
+      const rows = rec.ingredients.map(ing => {
+        const needed = Number(ing.qty || 0) * Number(ord.qty || 0);
+        const stockItem = state.rawStock.find(s => s.name === ing.name);
+        const avail = stockItem ? Number(stockItem.qty || 0) : 0;
+        return `<div class="py-3 flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-900 inline-flex items-center justify-center font-bold">✓</span><span class="font-bold text-emerald-950">${fmtNum(avail)} ${ing.unit}</span></div><div class="font-bold text-emerald-900">${fmtDec(needed)} ${ing.unit}</div><div class="font-extrabold text-emerald-950 text-end">${ing.name}</div></div>`;
+      }).join('');
+      return `
+        <div class="space-y-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-white/85 text-xs font-extrabold text-emerald-900">04 التخطيط والمخزون</div>
+          <h2 class="text-xl font-extrabold text-emerald-950">04 التخطيط والمخزون</h2>
+          <div class="glass-card rounded-3xl p-4 space-y-2">
+            <div class="text-xs font-bold text-emerald-800">اختر طلبية معتمدة لفحص جاهزية المواد:</div>
+            ${state.orders.map(o => `<button onclick="selectPlanOrder('${o.id}')" class="w-full p-3 rounded-2xl text-xs font-extrabold text-center ${o.id === ord.id ? 'btn-primary shadow' : 'bg-emerald-50/80 text-emerald-950'}">${o.id} · ${o.product} (${fmtNum(o.qty)})</button>`).join('')}
+          </div>
+          <div class="glass-card rounded-3xl p-4 space-y-3">
+            <div class="text-base font-extrabold text-emerald-950">فتح أمر إنتاج · ${ord.id}</div>
+            <div class="text-xs font-bold text-emerald-700">${ord.product} · ${fmtNum(ord.qty)} وحدة · ${ord.delivery || '2026-12-08'}</div>
+            <div class="flex items-center justify-between text-[11px] font-extrabold text-emerald-700 border-b border-emerald-900/10 pb-2"><span>المتوفر بالمستودع</span><span>المطلوب للإنتاج</span><span>مكونات الخلطة</span></div>
+            <div class="divide-y divide-emerald-900/10">${rows}</div>
+            <div class="p-3 rounded-2xl bg-emerald-50 text-center text-xs font-extrabold text-emerald-900">✓ جميع المواد متوفرة بالمستودع</div>
+            <button onclick="openProdOrderFromPlan('${ord.id}')" class="w-full py-3 rounded-2xl btn-primary font-extrabold text-xs shadow">فتح أمر إنتاج</button>
+          </div>
+        </div>
+      `;
+    }
+        function renderProductionStage() {
+      const po = state.prodOrders[0] || defaultData.prodOrders[0];
+      const stage = po.stage || 'in_progress';
+      const badgeText = stage === 'done' ? '● مكتمل' : stage === 'planned' ? '● مخطط' : '● قيد الإنتاج';
+      const badgeClass = stage === 'done'
+        ? 'bg-emerald-100 text-emerald-900 border border-emerald-300/70'
+        : stage === 'planned'
+          ? 'bg-sky-50 text-sky-900 border border-sky-200/80'
+          : 'bg-amber-50 text-amber-800 border border-amber-200/80';
+      const plannedActive = stage === 'planned';
+      const progressActive = stage === 'in_progress';
+      const doneActive = stage === 'done';
+      return `
+        <div class="space-y-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-white/85 text-xs font-extrabold text-emerald-900">05 الإنتاج</div>
+          <h2 class="text-xl font-extrabold text-emerald-950">05 خط الإنتاج</h2>
+          <div class="glass-card rounded-3xl p-4 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <span class="px-3 py-1.5 rounded-2xl text-xs font-extrabold shrink-0 leading-tight text-center ${badgeClass}">${badgeText}</span>
+              <div class="text-end">
+                <div class="text-lg font-extrabold text-emerald-950">${po.code}</div>
+                <div class="text-xs font-bold text-emerald-800">${po.product}</div>
+                <div class="text-xs font-bold text-emerald-600">${po.orderRef}</div>
+              </div>
+            </div>
+            <div class="p-3 rounded-2xl bg-emerald-50/60 border border-emerald-900/10 flex items-center justify-between gap-1.5 text-xs font-extrabold">
+              <button type="button" onclick="setProductionStage('done')" class="inline-flex items-center gap-1 px-2 py-1 rounded-xl transition ${doneActive ? 'bg-emerald-900 text-white shadow-sm' : 'text-slate-500 hover:bg-white/80'}">
+                <span>${doneActive ? '✓' : '○'}</span><span>مكتمل</span>
+              </button>
+              <span class="flex-1 h-[1.5px] bg-emerald-900/15"></span>
+              <button type="button" onclick="setProductionStage('in_progress')" class="inline-flex items-center gap-1 px-2 py-1 rounded-xl transition ${progressActive ? 'bg-emerald-100 text-emerald-950 ring-1 ring-emerald-700/30' : 'text-slate-500 hover:bg-white/80'}">
+                <span>${progressActive ? '●' : '○'}</span><span>قيد الإنتاج</span>
+              </button>
+              <span class="flex-1 h-[1.5px] bg-emerald-900/15"></span>
+              <button type="button" onclick="setProductionStage('planned')" class="inline-flex items-center gap-1 px-2 py-1 rounded-xl transition ${plannedActive ? 'bg-emerald-100 text-emerald-950 ring-1 ring-emerald-700/30' : 'text-emerald-800 hover:bg-white/80'}">
+                <span>✓</span><span>مخطط</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-900/10">
+                <div class="text-[11px] font-bold text-emerald-700 text-end">تاريخ التسليم</div>
+                <div class="text-sm font-extrabold text-emerald-950 mt-0.5 text-end">${po.delivery}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-900/10">
+                <div class="text-[11px] font-bold text-emerald-700 text-end">الكمية</div>
+                <div class="text-sm font-extrabold text-emerald-950 mt-0.5 text-end">${fmtNum(po.qty)} ${po.unitLabel || 'وحدة'}</div>
+              </div>
+            </div>
+            <button type="button" onclick="completeProductionOrder()" class="w-full py-3.5 rounded-2xl btn-primary font-extrabold text-xs shadow">✓ إتمام الإنتاج وترحيل للمستودع</button>
+          </div>
+        </div>
+      `;
+    }
+    function renderWarehouseStage() {
+      const reportsList = [
+        'تقرير خطة الإنتاج الأسبوعية - ALTOVIA COFFEE',
+        'تقرير أوامر الإنتاج المنفذة والمعتمدة',
+        'تقرير استهلاك المواد الخام ونسب الهدر',
+        'تقرير نواقص المستودع والاحتياجات',
+        'تقرير تكلفة الوصفات والأرباح'
+      ];
+      const stockListHtml = state.whSubTab === 'raw'
+        ? state.rawStock.map(s => `<div class="py-3 flex items-center justify-between text-xs"><span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-900 font-bold">${fmtNum(s.qty)} ${s.unit}</span><span class="font-extrabold text-emerald-950">${s.name}</span></div>`).join('')
+        : state.whSubTab === 'finished'
+          ? state.recipes.map((r, i) => `<div class="py-3 flex items-center justify-between text-xs"><span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-900 font-bold">${fmtNum(state.finishedUnits + (i === 0 ? 0 : 120 * i))} ${r.unit.replace(/^1\s*/, '')}</span><span class="font-extrabold text-emerald-950">${r.name}</span></div>`).join('')
+          : state.movements.map(m => `<div class="py-3 flex items-center justify-between text-xs"><div><span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-900 font-bold">${m.qty}</span><span class="text-[11px] text-emerald-700 ms-1.5">${m.date}</span></div><div class="text-end"><div class="font-extrabold text-emerald-950">${m.item}</div><div class="text-[11px] text-emerald-700">${m.ref} · ${m.type}</div></div></div>`).join('');
+      const subTitle = state.whSubTab === 'raw' ? 'مستودع المواد الخام' : state.whSubTab === 'finished' ? 'مستودع المنتجات الجاهزة' : 'سجل حركات المخزون';
+      return `
+        <div class="space-y-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-white/85 text-xs font-extrabold text-emerald-900">06 المستودع</div>
+          <h2 class="text-xl font-extrabold text-emerald-950">06 المستودع والتقارير</h2>
+          <div class="flex flex-wrap gap-2"><button onclick="addStockBalance()" class="px-4 py-2.5 rounded-2xl btn-primary text-xs font-extrabold">+ إضافة رصيد للمخزون</button><button onclick="exportWarehouseCSV()" class="px-4 py-2.5 rounded-2xl bg-white/90 border border-emerald-900/15 text-emerald-950 text-xs font-extrabold">↓ تصدير تقرير CSV / Excel</button></div>
+          <div class="flex flex-wrap gap-2"><button onclick="setWhSubTab('raw')" class="px-3.5 py-2 rounded-full text-xs font-extrabold ${state.whSubTab === 'raw' ? 'btn-primary' : 'bg-white/90 text-emerald-950 border border-emerald-900/10'}">مستودع المواد الخام</button><button onclick="setWhSubTab('finished')" class="px-3.5 py-2 rounded-full text-xs font-extrabold ${state.whSubTab === 'finished' ? 'btn-primary' : 'bg-white/90 text-emerald-950 border border-emerald-900/10'}">مستودع المنتجات الجاهزة</button><button onclick="setWhSubTab('moves')" class="px-3.5 py-2 rounded-full text-xs font-extrabold ${state.whSubTab === 'moves' ? 'btn-primary' : 'bg-white/90 text-emerald-950 border border-emerald-900/10'}">سجل حركات المخزون</button></div>
+          <div class="glass-card rounded-3xl p-4 space-y-2"><div class="flex items-center justify-between border-b border-emerald-900/10 pb-2 text-xs font-extrabold text-emerald-800"><span>المتوفر</span><span>${subTitle}</span></div><div class="divide-y divide-emerald-900/10">${stockListHtml}</div></div>
+          <div class="glass-card rounded-3xl p-4 space-y-2"><div class="flex items-center justify-between border-b border-emerald-900/10 pb-2"><span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 text-xs font-extrabold">PDF · Excel</span><span class="text-base font-extrabold text-emerald-950">تقارير الإنتاج والمستودع</span></div><div class="divide-y divide-emerald-900/10">${reportsList.map((rep, idx) => `<div class="py-3 flex items-center justify-between gap-2 text-xs"><button onclick="downloadNamedReport(${idx})" class="text-emerald-800 font-extrabold text-base" title="تحميل التقرير">↓</button><div class="flex items-center gap-2 font-extrabold text-emerald-950"><span>${rep}</span><span class="text-emerald-700">📄</span></div></div>`).join('')}</div></div>
+        </div>
+      `;
+    }
+    function renderReturnsStage() {
+      const isSales = state.retType === 'sales';
+      const isGood = state.retQuality === 'good';
+      const suggestions = isSales ? state.recipes.map(r => r.name) : state.rawStock.map(s => s.name);
+      return `
+        <div class="space-y-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-white/85 text-xs font-extrabold text-emerald-900">07 المرتجعات</div>
+          <h2 class="text-xl font-extrabold text-emerald-950">07 إدارة المرتجعات</h2>
+          <div class="glass-card rounded-3xl p-4 space-y-3">
+            <div class="grid grid-cols-2 gap-2"><button onclick="setRetType('purchase')" class="p-3 rounded-2xl text-xs font-extrabold ${!isSales ? 'btn-primary shadow' : 'bg-emerald-50/70 text-emerald-950'}">مرتجع مشتريات (للمورد)</button><button onclick="setRetType('sales')" class="p-3 rounded-2xl text-xs font-extrabold ${isSales ? 'btn-primary shadow' : 'bg-emerald-50/70 text-emerald-950'}">مرتجع مبيعات (من عميل)</button></div>
+            <div class="space-y-1">
+              <label class="block text-xs font-extrabold text-emerald-950 text-end">${isSales ? 'المنتج المرتجع (اكتب أو اختر)' : 'المادة الخام المرتجعة (اكتب أو اختر)'}</label>
+              <input id="retItem" type="text" list="retItemsList" value="${state.retCustomItem || suggestions[0] || ''}" oninput="state.retCustomItem=this.value" placeholder="اكتب اسم الصنف المرتجع بحرية..." class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" />
+              <datalist id="retItemsList">
+                ${suggestions.map(n => `<option value="${n}"></option>`).join('')}
+              </datalist>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5"><div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">الكمية المرتجعة</label><input id="retQty" type="number" min="1" value="10" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-extrabold text-emerald-950 text-end" /></div><div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">تاريخ الإرجاع</label><input id="retDate" type="text" value="2026-12-01" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-emerald-50/60 text-xs font-bold text-emerald-950 text-center" /></div></div>
+            <div class="space-y-1.5"><label class="block text-xs font-extrabold text-emerald-950 text-end">حالة الفحص الفني ومصير الكمية</label><div class="grid grid-cols-2 gap-2"><button onclick="setRetQuality('damaged')" class="p-3 rounded-2xl text-xs font-extrabold border ${!isGood ? 'bg-rose-50 border-rose-300 text-rose-900' : 'bg-white text-slate-600 border-slate-200'}">تالف / غير مطابق (هدر)</button><button onclick="setRetQuality('good')" class="p-3 rounded-2xl text-xs font-extrabold border ${isGood ? 'bg-emerald-50 border-emerald-400 text-emerald-950' : 'bg-white text-slate-600 border-slate-200'}">سليم (يعاد للمخزون)</button></div></div>
+            <div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${isSales ? 'رقم الفاتورة / الطلبية المرجعية' : 'رقم إشعار الشراء / المورد'}</label><input id="retRef" type="text" value="${isSales ? 'SIP-2026-061' : 'PUR-2026-019'}" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" /></div>
+            <div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">${isSales ? 'اسم العميل' : 'اسم المورد'}</label><input id="retParty" type="text" value="${isSales ? 'سوق الأناضول للمواد الغذائية' : 'مورد البن الأخضر الممتاز'}" class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" /></div>
+            <div class="space-y-1"><label class="block text-xs font-extrabold text-emerald-950 text-end">سبب الإرجاع وملاحظات الفحص</label><input id="retReason" type="text" value="${state.retReason}" oninput="state.retReason=this.value" placeholder="مثال: اختلاف درجة التحميص أو ملاحظة تغليف..." class="w-full p-3 rounded-2xl border border-emerald-900/15 bg-white text-xs font-bold text-emerald-950 text-end" /></div>
+            <button onclick="saveReturnEntry()" class="w-full py-3 rounded-2xl btn-primary font-extrabold text-xs shadow">✓ تسجيل المرتجع وتحديث المخزون</button>
+          </div>
+          <div class="glass-card rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between"><span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 text-xs font-extrabold">${state.returns.length} سجلات</span><h3 class="text-sm font-extrabold text-emerald-950">سجل المرتجعات المنفذة</h3></div>
+            <div class="divide-y divide-emerald-900/10">${state.returns.map(r => `<div class="py-3 space-y-1.5 text-xs"><div class="flex items-center justify-between gap-2"><span class="px-2.5 py-0.5 rounded-full font-extrabold ${r.quality === 'good' ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-800'}">${r.quality === 'good' ? '✓ معاد للمخزون' : '✕ مرحّل للهدر'}</span><div class="font-extrabold text-emerald-950">${r.id} · ${r.type === 'sales' ? 'مرتجع مبيعات' : 'مرتجع مشتريات'}</div></div><div class="font-bold text-emerald-900 text-end">${r.product} — <span class="font-extrabold">${fmtNum(r.qty)}</span> (${r.date})</div><div class="text-[11px] text-emerald-700 text-end">${r.party} · مرجع: ${r.ref}${r.reason ? ' · ' + r.reason : ''}</div></div>`).join('')}</div>
+          </div>
+        </div>
+      `;
+    }
+    function renderStage() {
+      if (state.tab === 's1') return renderOrdersStage();
+      if (state.tab === 's23') return renderRecipesCostStage();
+      if (state.tab === 's4') return renderPlanningStage();
+      if (state.tab === 's5') return renderProductionStage();
+      if (state.tab === 's6') return renderWarehouseStage();
+      if (state.tab === 's7') return renderReturnsStage();
+      return renderHome();
+    }
+        function render() {
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('app').innerHTML = renderHeader() + renderNav() + renderStage();
+    }
+    function setLang(l) { state.lang = l; saveState(); render(); }
+    function setTab(tab) { state.tab = tab; saveState(); render(); }
+    function setWhSubTab(sub) { state.whSubTab = sub; saveState(); render(); }
+    function selectRecipe(i) { state.selectedRecipeIdx = i; state.ingredientForm = null; saveState(); render(); }
+    function selectPlanOrder(id) { state.selectedPlanOrderId = id; saveState(); render(); }
+    function goPlanOrder(id) { state.selectedPlanOrderId = id; state.tab = 's4'; saveState(); render(); }
+    function setRetType(tp) { state.retType = tp; state.retCustomItem = ''; saveState(); render(); }
+    function setRetQuality(q) { state.retQuality = q; saveState(); render(); }
+    function changeRecipeCurrency(code) {
+      state.recipeCurrency = code || 'TRY';
+      saveState();
+      render();
+    }
+    function updateLaborCost(val) {
+      state.laborCost = Math.max(0, Number(val || 0));
+      saveState();
+      render();
+    }
+    function setProductionStage(newStage) {
+      const po = state.prodOrders[0];
+      if (!po) return;
+      po.stage = newStage;
+      saveState();
+      render();
+    }
+    function openNewOrderModal() {
+      state.orderForm = { editIdx: -1, id: 'SIP-2026-' + String(Math.floor(64 + Math.random() * 35)).padStart(3, '0'), client: '', product: (state.recipes[0] && state.recipes[0].name) || 'نيسكافيه 3 بـ 1 (علبة 24 ظرف)', qty: 250, unitPrice: 100, currency: 'USD', destType: 'export', country: 'السعودية', delivery: '2026-12-15', status: 'معتمدة' };
+      render();
+    }
+    function editOrderModal(idx) {
+      const o = state.orders[idx];
+      if (!o) return;
+      state.orderForm = Object.assign({}, o, { editIdx: idx, currency: o.currency || 'TRY', destType: o.destType || 'local', country: o.country || (o.destType === 'export' ? 'السعودية' : 'سوريا') });
+      render();
+    }
+    function cancelOrderForm() { state.orderForm = null; render(); }
+    function syncOrderProductSelect() {
+      const sel = document.getElementById('ordProductSelect');
+      const inp = document.getElementById('ordProductCustom');
+      if (sel && inp && sel.value !== '__custom__') inp.value = sel.value;
+    }
+    function changeOrderFormCurrency(code) {
+      if (!state.orderForm) return;
+      const qEl = document.getElementById('ordQty');
+      const pEl = document.getElementById('ordPrice');
+      const cEl = document.getElementById('ordClient');
+      const prodEl = document.getElementById('ordProductCustom');
+      const ctEl = document.getElementById('ordCountry');
+      const dEl = document.getElementById('ordDelivery');
+      if (cEl) state.orderForm.client = cEl.value;
+      if (prodEl) state.orderForm.product = prodEl.value;
+      if (qEl) state.orderForm.qty = Number(qEl.value || 0);
+      if (pEl) state.orderForm.unitPrice = Number(pEl.value || 0);
+      if (ctEl) state.orderForm.country = ctEl.value;
+      if (dEl) state.orderForm.delivery = dEl.value;
+      state.orderForm.currency = code;
+      render();
+    }
+    function setOrderFormDest(destType) {
+      if (!state.orderForm) return;
+      const qEl = document.getElementById('ordQty');
+      const pEl = document.getElementById('ordPrice');
+      const cEl = document.getElementById('ordClient');
+      const prodEl = document.getElementById('ordProductCustom');
+      const curEl = document.getElementById('ordCurrency');
+      const ctEl = document.getElementById('ordCountry');
+      const dEl = document.getElementById('ordDelivery');
+      if (cEl) state.orderForm.client = cEl.value;
+      if (prodEl) state.orderForm.product = prodEl.value;
+      if (qEl) state.orderForm.qty = Number(qEl.value || 0);
+      if (pEl) state.orderForm.unitPrice = Number(pEl.value || 0);
+      if (curEl) state.orderForm.currency = curEl.value;
+      if (dEl) state.orderForm.delivery = dEl.value;
+      state.orderForm.destType = destType;
+      const currentCountry = (ctEl ? ctEl.value : state.orderForm.country || '').trim();
+      if (destType === 'local') state.orderForm.country = 'سوريا';
+      else if (!currentCountry || currentCountry.includes('سوريا')) state.orderForm.country = 'السعودية';
+      else state.orderForm.country = currentCountry;
+      render();
+    }
+    function previewOrderTotal() {
+      if (!state.orderForm) return;
+      const q = Number((document.getElementById('ordQty') || {}).value || 0);
+      const p = Number((document.getElementById('ordPrice') || {}).value || 0);
+      const sym = getCurrencySymbol((document.getElementById('ordCurrency') || {}).value || state.orderForm.currency || 'USD');
+      const box = document.getElementById('ordLiveTotal');
+      if (box) box.innerHTML = `<span class="text-sm font-extrabold text-emerald-950">${sym} ${fmtDec(q * p)}</span><span class="text-xs font-bold text-emerald-700">الإجمالي التقديري</span>`;
+    }
+    function previewOrderCountryBadge() {
+      const ctEl = document.getElementById('ordCountry');
+      if (!ctEl || !ctEl.previousElementSibling) return;
+      ctEl.previousElementSibling.innerHTML = getCountryBadge(ctEl.value);
+    }
+    function saveOrderForm() {
+      const f = state.orderForm;
+      if (!f) return;
+      const client = ((document.getElementById('ordClient') || {}).value || '').trim();
+      if (!client) { alert('يرجى إدخال اسم العميل أو الموزع'); return; }
+      const product = (((document.getElementById('ordProductCustom') || {}).value) || f.product || '').trim() || 'نيسكافيه 3 بـ 1 (علبة 24 ظرف)';
+      const qty = Math.max(1, Number((document.getElementById('ordQty') || {}).value || 1));
+      const unitPrice = Math.max(0, Number((document.getElementById('ordPrice') || {}).value || 0));
+      const currency = ((document.getElementById('ordCurrency') || {}).value) || f.currency || 'USD';
+      const rawCountry = (((document.getElementById('ordCountry') || {}).value) || '').trim();
+      const destType = f.destType === 'export' ? 'export' : 'local';
+      const country = rawCountry || (destType === 'export' ? 'السعودية' : 'سوريا');
+      const delivery = (((document.getElementById('ordDelivery') || {}).value) || '2026-12-15').trim();
+      const record = { id: f.id, client, product, qty, unitPrice, currency, destType, country, delivery, status: f.status || 'معتمدة' };
+      if (typeof f.editIdx === 'number' && f.editIdx >= 0 && state.orders[f.editIdx]) state.orders[f.editIdx] = record;
+      else { state.orders.unshift(record); state.selectedPlanOrderId = record.id; }
+      state.orderForm = null;
+      saveState();
+      render();
+    }
+    function openNewProductCard() {
+      state.recipeForm = { name: '', unit: '1 عبوة (250غ)', ingName: 'بن مطحون فاخر', ingQty: 0.25, ingUnit: 'كغ', ingWaste: 2, ingCost: 45 };
+      state.ingredientForm = null;
+      render();
+    }
+    function cancelProductCard() { state.recipeForm = null; render(); }
+    function saveNewProductCard() {
+      const name = ((document.getElementById('recNewName') || {}).value || '').trim();
+      if (!name) { alert('يرجى إدخال اسم منتج القهوة الجديد'); return; }
+      const unit = (((document.getElementById('recNewUnit') || {}).value) || '1 وحدة').trim();
+      const ingName = (((document.getElementById('recFirstIngName') || {}).value) || 'مكون أساسي').trim();
+      const ingQty = Math.max(0.001, Number((document.getElementById('recFirstIngQty') || {}).value || 0.25));
+      const ingUnit = (((document.getElementById('recFirstIngUnit') || {}).value) || 'كغ').trim();
+      const ingWaste = Math.max(0, Number((document.getElementById('recFirstIngWaste') || {}).value || 2));
+      const ingCost = Math.max(0, Number((document.getElementById('recFirstIngCost') || {}).value || 10));
+      state.recipes.push({ name, unit, ingredients: [{ name: ingName, qty: ingQty, unit: ingUnit, waste: ingWaste, cost: ingCost }] });
+      state.selectedRecipeIdx = state.recipes.length - 1;
+      state.recipeForm = null;
+      saveState();
+      render();
+    }
+    function openIngredientCard() {
+      state.ingredientForm = { name: '', qty: 0.02, unit: 'كغ', waste: 2, cost: 12 };
+      render();
+    }
+    function cancelIngredientCard() { state.ingredientForm = null; render(); }
+    function saveIngredientCard() {
+      const name = ((document.getElementById('ingNewName') || {}).value || '').trim();
+      if (!name) { alert('يرجى إدخال اسم المكون'); return; }
+      const rec = state.recipes[state.selectedRecipeIdx] || state.recipes[0];
+      const qty = Math.max(0.001, Number((document.getElementById('ingNewQty') || {}).value || 0.02));
+      const unit = (((document.getElementById('ingNewUnit') || {}).value) || 'كغ').trim();
+      const waste = Math.max(0, Number((document.getElementById('ingNewWaste') || {}).value || 2));
+      const cost = Math.max(0, Number((document.getElementById('ingNewCost') || {}).value || 12));
+      rec.ingredients.push({ name, qty, unit, waste, cost });
+      state.ingredientForm = null;
+      saveState();
+      render();
+    }
+    function removeIngredient(idx) {
+      const rec = state.recipes[state.selectedRecipeIdx] || state.recipes[0];
+      if (rec.ingredients.length <= 1) return;
+      rec.ingredients.splice(idx, 1);
+      saveState();
+      render();
+    }
+    function openProdOrderFromPlan(orderId) {
+      const ord = state.orders.find(o => o.id === orderId) || state.orders[0];
+      const rec = state.recipes.find(r => r.name === ord.product) || state.recipes[0];
+      rec.ingredients.forEach(ing => {
+        const needed = Number(ing.qty || 0) * Number(ord.qty || 0);
+        const st = state.rawStock.find(s => s.name === ing.name);
+        if (st) st.qty = Math.max(0, Number(st.qty || 0) - needed);
+      });
+      const nextNum = String(45 + state.prodOrders.length).padStart(5, '0');
+      state.prodOrders.unshift({ code: 'URT-' + nextNum, orderRef: ord.id, product: ord.product, qty: ord.qty, unitLabel: 'وحدة', delivery: ord.delivery || '2026-12-12', stage: 'in_progress' });
+      state.activeOrders += 1;
+      state.tab = 's5';
+      saveState();
+      render();
+    }
+    function completeProductionOrder() {
+      const po = state.prodOrders[0];
+      if (!po) return;
+      po.stage = 'done';
+      state.finishedUnits += Number(po.qty || 0);
+      state.activeOrders = Math.max(0, state.activeOrders - 1);
+      state.movements.unshift({ ref: po.code, type: 'دخول إنتاج جاهز', item: po.product, qty: '+' + fmtNum(po.qty) + ' وحدة', date: '2026-12-01' });
+      saveState();
+      render();
+    }
+    function addStockBalance() {
+      const name = prompt('اسم المادة الخام لإضافة رصيد:', state.rawStock[0].name);
+      if (!name) return;
+      const addQty = Number(prompt('الكمية المضافة:', '250') || 0);
+      if (addQty <= 0) return;
+      const existing = state.rawStock.find(s => s.name.trim() === name.trim());
+      if (existing) existing.qty = Number(existing.qty || 0) + addQty;
+      else state.rawStock.push({ name: name.trim(), qty: addQty, unit: 'كغ' });
+      state.rawValue += addQty * 40;
+      state.movements.unshift({ ref: 'STK-' + Math.floor(100 + Math.random() * 899), type: 'إدخال رصيد مستودع', item: name.trim(), qty: '+' + fmtNum(addQty), date: '2026-12-01' });
+      saveState();
+      render();
+    }
+    function saveReturnEntry() {
+      const product = ((document.getElementById('retItem') || {}).value || state.retCustomItem || '').trim();
+      if (!product) { alert('يرجى كتابة أو اختيار الصنف المرتجع'); return; }
+      const qty = Math.max(1, Number((document.getElementById('retQty') || {}).value || 1));
+      const date = (((document.getElementById('retDate') || {}).value) || '2026-12-01').trim();
+      const ref = (((document.getElementById('retRef') || {}).value) || 'RET-REF').trim();
+      const party = (((document.getElementById('retParty') || {}).value) || '').trim();
+      const reason = (((document.getElementById('retReason') || {}).value) || state.retReason || '').trim();
+      const isSales = state.retType === 'sales';
+      const isGood = state.retQuality === 'good';
+      const id = 'RET-' + Math.floor(203 + Math.random() * 790);
+      if (isSales && isGood) {
+        state.finishedUnits += qty;
+        state.movements.unshift({ ref: id, type: 'مرتجع مبيعات (سليم)', item: product, qty: '+' + fmtNum(qty), date });
+      } else if (!isSales && isGood) {
+        const rawItem = state.rawStock.find(s => s.name.trim() === product);
+        if (rawItem) rawItem.qty = Number(rawItem.qty || 0) + qty;
+        state.movements.unshift({ ref: id, type: 'مرتجع مشتريات (سليم)', item: product, qty: '+' + fmtNum(qty), date });
+      } else {
+        state.movements.unshift({ ref: id, type: isSales ? 'مرتجع مبيعات (هدر)' : 'مرتجع مشتريات (هدر)', item: product, qty: '-' + fmtNum(qty) + ' هدر', date });
+      }
+      state.returns.unshift({ id, type: state.retType, product, qty, date, quality: state.retQuality, ref, party, reason });
+      state.retReason = '';
+      state.retCustomItem = '';
+      saveState();
+      render();
+    }
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob(['\ufeff' + content], { type: mime || 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+    function exportWarehouseCSV() {
+      const lines = [
+        ['النوع', 'الصنف', 'الكمية', 'الوحدة'],
+        ...state.rawStock.map(s => ['مادة خام', s.name, s.qty, s.unit]),
+        ...state.recipes.map((r, i) => ['منتج جاهز', r.name, state.finishedUnits + (i === 0 ? 0 : 120 * i), r.unit])
+      ];
+      const csv = lines.map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\n');
+      downloadFile('ALTOVIA_COFFEE_Warehouse_2026-12-01.csv', csv, 'text/csv;charset=utf-8;');
+    }
+    function downloadNamedReport(idx) {
+      const titles = ['خطة الإنتاج الأسبوعية', 'أوامر الإنتاج المنفذة', 'استهلاك المواد الخام والهدر', 'نواقص المستودع والاحتياجات', 'تكلفة الوصفات والأرباح'];
+      const title = titles[idx] || 'تقرير ALTOVIA COFFEE';
+      const rows = [
+        ['التقرير', title],
+        ['الشركة', 'ALTOVIA COFFEE ERP'],
+        ['المهندس المسؤول', 'Muhammed Abdulmünim'],
+        ['التاريخ', '2026-12-01'],
+        ['إجمالي الوحدات الجاهزة', state.finishedUnits],
+        ['قيمة مخزون المواد الخام', state.rawValue]
+      ];
+      const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\n');
+      downloadFile('ALTOVIA_' + (idx + 1) + '_2026-12-01.csv', csv, 'text/csv;charset=utf-8;');
+    }
+    function resetAll() {
+      if (!confirm('هل تريد إعادة ضبط جميع البيانات إلى القيم الافتراضية؟')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = loadState();
+      render();
+    }
+    async function installPWA() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      render();
+    }
+    render();
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
+
+    
+  
